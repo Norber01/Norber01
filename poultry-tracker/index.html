@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -32,6 +32,8 @@
         <p class="login-error" id="loginError" role="alert"></p>
         <button type="submit" class="btn primary wide">Log in</button>
       </form>
+      <button type="button" class="btn wide install-btn" data-install hidden>📲 Install app on this phone</button>
+      <p class="login-links"><a href="privacy.html">Privacy policy</a></p>
     </div>
   </div>
 
@@ -44,7 +46,10 @@
         <p class="sync" id="syncStatus" role="status"></p>
       </div>
     </div>
-    <button class="btn small" id="logoutBtn">Log out</button>
+    <div class="topbar-actions">
+      <button type="button" class="btn small" data-install hidden>📲 Install</button>
+      <button class="btn small" id="logoutBtn">Log out</button>
+    </div>
   </header>
 
   <main>
@@ -342,6 +347,17 @@
     </section>
   </main>
 
+  <dialog id="installHelp" class="install-help">
+    <h2>Install on iPhone or iPad</h2>
+    <ol>
+      <li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (the square with an arrow ⬆️).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    </ol>
+    <p class="hint">Poultry Tracker then opens from its egg icon like any other app.</p>
+    <button type="button" class="btn primary wide">OK</button>
+  </dialog>
+
   <nav class="tabbar">
     <button data-goto="dashboard" class="active"><span class="ico">🏠</span>Home</button>
     <button data-goto="records"><span class="ico">📋</span>Records</button>
@@ -353,8 +369,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=18"></script>
-  <script src="xlsx.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="firebase-config.js?v=19"></script>
+  <script src="xlsx.js?v=19"></script>
+  <script src="app.js?v=19"></script>
+  <script src="install.js?v=19"></script>
 </body>
 </html>

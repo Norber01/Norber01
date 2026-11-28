@@ -31,3 +31,9 @@ If the app is later published on the Play Store with Play App Signing, add Play'
    Bubblewrap needs JDK 17 and the Android SDK, and the app needs `minSdkVersion` 24 or higher.
 
 Always sign with the **same key**. An APK signed with a different key can't update the installed app.
+
+## Store listing
+
+[`store-listing/`](store-listing) holds the app's description, screenshots, icon and banner, and the notes for store
+reviewers ([LISTING.md](store-listing/LISTING.md)). The privacy policy is at
+`https://norber01.github.io/Norber01/poultry-tracker/privacy.html` ([source](../poultry-tracker/privacy.html)).

@@ -96,6 +96,15 @@ decide what each login may do, so the permissions can't be bypassed.
 **Without Firebase:** records are saved only on the phone that entered them (the header says
 "Saved on this phone only"). Use **Download backup** and **Restore backup** to move them to another phone.
 
+## Installing it as an app
+
+On Android, open the app link in Chrome and tap **📲 Install app on this phone** on the login page, or **📲 Install** in
+the top bar. Chrome adds it like any other app, with no "unknown app" warning and no Play Store needed. On iPhone,
+the same button shows the Safari **Share → Add to Home Screen** steps. The buttons are hidden once the app is installed.
+There is also an Android APK; see [`../android`](../android).
+
+The privacy policy is at [`privacy.html`](privacy.html).
+
 ## Running it
 
 Open `index.html` in a browser, or host the folder on any static host

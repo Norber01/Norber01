@@ -488,3 +488,23 @@ html:not(.online-mode) [data-online] { display: none; }
 }
 
 .cards.capital { margin-bottom: 10px; }
+
+/* ---------- Install app ---------- */
+.topbar-actions { display: flex; gap: 6px; flex: none; }
+.btn[hidden] { display: none; }
+.install-btn { margin-top: 14px; }
+.install-help {
+  max-width: 360px;
+  width: calc(100% - 32px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--orange);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.install-help::backdrop { background: rgba(0, 0, 0, .55); }
+.install-help h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--orange-strong); }
+.install-help ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
+.login-links { margin: 14px 0 0; font-size: .85rem; text-align: center; }
+.login-links a { color: var(--muted); }

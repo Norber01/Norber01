@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#c8931a">
+  <meta name="description" content="How the Poultry Tracker app collects, uses and protects information.">
+  <title>Privacy Policy</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <style>
+    :root {
+      --bg: #15130f;
+      --surface: #221d12;
+      --line: #3d3420;
+      --text: #f4efe3;
+      --muted: #b9ad92;
+      --orange: #c8931a;
+      --orange-strong: #e0a526;
+      --orange-ink: #1b1405;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #faf6ec;
+        --surface: #ffffff;
+        --line: #e2d7bc;
+        --text: #1d1a12;
+        --muted: #6b6352;
+        --orange-strong: #9a6c0c;
+        color-scheme: light;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
+    header { background: var(--orange); color: var(--orange-ink); padding: 18px 16px; padding-top: calc(18px + env(safe-area-inset-top)); }
+    header .inner, main { max-width: 760px; margin: 0 auto; }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 2px 0 0; opacity: .8; font-size: .9rem; }
+    main { padding: 8px 16px 40px; }
+    h2 { color: var(--orange-strong); font-size: 1.05rem; margin: 28px 0 8px; }
+    ul { padding-left: 20px; }
+    li { margin: 4px 0; }
+    a { color: var(--orange-strong); }
+    .box { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--orange); border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+    .muted { color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>Privacy Policy</h1>
+      <p>Poultry Tracker · Last updated 28 November 2026</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="box">
+      Poultry Tracker is a private record-keeping app for one poultry (egg) business and its partners.
+      It does not show ads, does not track you, and does not sell or share your information.
+    </div>
+
+    <h2>Who is responsible</h2>
+    <p>
+      The app is run by the owners of the poultry business that uses it ("we").
+      For any privacy question or request, email
+      <a href="mailto:dovinorbert@gmail.com">dovinorbert@gmail.com</a>.
+    </p>
+
+    <h2>What the app stores</h2>
+    <ul>
+      <li><b>Business records</b> that managers enter: eggs collected, sales, prices, feed, expenses, bird deaths and notes.</li>
+      <li><b>Partner information</b>: partners' names and the money each contributed to the business.</li>
+      <li><b>Comments</b>, with the name the person typed when logging in.</li>
+      <li><b>Settings</b> such as the farm name, prices and the phone numbers shown on the customer page.</li>
+      <li><b>Logins</b>: the app uses three shared logins (General Manager, Sales Manager and Guest), not personal accounts.
+        It does not ask for your email address, phone number or contacts.</li>
+    </ul>
+    <p>The app does <b>not</b> collect your location, photos, contacts, device identifiers or payment details,
+      and it has no advertising or analytics.</p>
+
+    <h2>Where it is stored</h2>
+    <ul>
+      <li>Online in <b>Google Firebase</b> (Cloud Firestore and Firebase Authentication), so everyone in the business sees the same records.
+        Google processes this data for us under the
+        <a href="https://firebase.google.com/support/privacy" rel="noopener">Firebase privacy and security terms</a>.</li>
+      <li>On your phone, in the app's own storage, so it keeps working without internet.</li>
+    </ul>
+    <p>Database rules limit who can read or change what: only logged-in users can see business records,
+      and only managers can change them.</p>
+
+    <h2>The customer page</h2>
+    <p>
+      The public customer page shows only the number of eggs available, the price per crate, the business description
+      and the business phone numbers. Customers don't log in, and the page stores nothing about them.
+      Tapping Call or WhatsApp opens your phone's dialer or WhatsApp, which follow their own privacy policies.
+    </p>
+
+    <h2>How the information is used</h2>
+    <p>Only to run the business: keeping daily records, working out totals, stock and profit,
+      showing each partner's share and income, and producing statements and spreadsheets.</p>
+
+    <h2>Sharing</h2>
+    <p>We don't sell, rent or share the information with anyone outside the business,
+      except Google Firebase, which stores it for us as described above, or where the law requires it.</p>
+
+    <h2>How long it is kept</h2>
+    <p>Records are kept for as long as the business uses the app. The General Manager can delete records,
+      contributions and comments at any time, and anyone can delete their own comments.</p>
+
+    <h2>Your choices</h2>
+    <p>To see, correct or delete information about you, such as your name on comments or your contributions,
+      ask the General Manager or email us at the address above. Deleting the app removes the copy on your phone.</p>
+
+    <h2>Children</h2>
+    <p>The app is a business tool and is not meant for children.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the new version will be posted on this page with a new date.</p>
+
+    <p class="muted"><a href="index.html">← Back to Poultry Tracker</a></p>
+  </main>
+</body>
+</html>
