@@ -1,0 +1,52 @@
+{
+  "packageId": "io.github.norber01.poultry",
+  "host": "norber01.github.io",
+  "name": "Poultry Tracker",
+  "launcherName": "Poultry",
+  "display": "standalone",
+  "themeColor": "#C8931A",
+  "themeColorDark": "#C8931A",
+  "navigationColor": "#15130F",
+  "navigationColorDark": "#15130F",
+  "navigationDividerColor": "#15130F",
+  "navigationDividerColorDark": "#15130F",
+  "backgroundColor": "#15130F",
+  "enableNotifications": false,
+  "startUrl": "/Norber01/poultry-tracker/index.html",
+  "iconUrl": "https://norber01.github.io/Norber01/poultry-tracker/icon-512.png",
+  "maskableIconUrl": "https://norber01.github.io/Norber01/poultry-tracker/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./poultry-tracker.keystore",
+    "alias": "poultry"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://norber01.github.io/Norber01/poultry-tracker/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://norber01.github.io/Norber01/poultry-tracker/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "release",
+      "value": "14:C6:3B:9B:96:95:3A:FB:82:05:58:72:56:97:0D:7B:86:5E:35:2A:B3:BF:D5:31:C2:59:73:AE:38:B2:FD:F4"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

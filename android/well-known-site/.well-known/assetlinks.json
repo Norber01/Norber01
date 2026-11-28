@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.norber01.poultry",
+      "sha256_cert_fingerprints": [
+        "14:C6:3B:9B:96:95:3A:FB:82:05:58:72:56:97:0D:7B:86:5E:35:2A:B3:BF:D5:31:C2:59:73:AE:38:B2:FD:F4"
+      ]
+    }
+  }
+]
