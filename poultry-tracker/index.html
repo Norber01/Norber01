@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -156,7 +156,7 @@
           <legend>Other money</legend>
           <label class="field"><span>Other expense (what for)</span><input type="text" name="expenseDesc" placeholder="e.g. fuel for bike"></label>
           <label class="field"><span>Expense amount</span><input type="number" name="expenseAmt" min="0" step="any" inputmode="decimal"></label>
-          <label class="field"><span>Money added to the business</span><input type="number" name="cashAdded" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Other money added (not from the Partners page)</span><input type="number" name="cashAdded" min="0" step="any" inputmode="decimal"></label>
           <label class="field"><span>Note</span><textarea name="note" rows="2" placeholder="e.g. 700gh added to buy feed and hygiene items"></textarea></label>
         </fieldset>
 
@@ -269,7 +269,7 @@
           <tfoot></tfoot>
         </table>
       </div>
-      <p class="hint">Profit = sales income − feed cost − other expenses. Money added is not counted as profit.</p>
+      <p class="hint">Profit = sales income − feed cost − other expenses. Money added (partner contributions and other money put in) raises cash on hand but is not counted as profit.</p>
       <button class="btn" id="excelSummary">⬇️ Download Excel (all months)</button>
       <p class="hint">The Excel file has four sheets: daily records, monthly summary, partner contributions and partner income.</p>
 
@@ -369,9 +369,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=19"></script>
-  <script src="xlsx.js?v=19"></script>
-  <script src="app.js?v=19"></script>
-  <script src="install.js?v=19"></script>
+  <script src="firebase-config.js?v=20"></script>
+  <script src="xlsx.js?v=20"></script>
+  <script src="app.js?v=20"></script>
+  <script src="install.js?v=20"></script>
 </body>
 </html>

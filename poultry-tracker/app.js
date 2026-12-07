@@ -106,7 +106,7 @@
     // date, eggs, price per crate, crates sold, feed bags, price per bag, note, other expense, amount, money added, giveaway
     ['2026-10-08', 346, 40, 9.5, 0, 0, '', '', 0, 0, 48],
     ['2026-10-09', 97, 40, 3, 3, 345, '700gh was added to the income generated from eggs to buy feed and other hygiene items',
-      'Other hygiene items', 165, 700, 15],
+      'Other hygiene items', 165, 0, 15], // Ally's 700 is on the Partners page,
     ['2026-10-10', 123, 40, 3, 0, 0, '', '', 0, 0, 15],
     ['2026-10-11', 137, 40, 4, 0, 0, '', '', 0, 0, 20],
     ['2026-10-12', 155, 40, 1, 0, 0, '', '', 0, 0, 5],
@@ -423,7 +423,21 @@
     return list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0)));
   }
 
+  // Partner contributions that count as cash coming into the business: those dated on or after
+  // the first daily record. Money put in before the records started (buying birds, building the pen)
+  // was already spent; "Cash on hand before first record" in Settings covers whatever was left of it.
+  function cashContributions(list) {
+    const first = list.reduce((d, r) => (r.date && (!d || r.date < d) ? r.date : d), '');
+    if (!first) return [];
+    return partnerData.rows
+      .filter(c => c.date && c.date >= first && rowTotal(c))
+      .map(c => ({ date: c.date, amount: rowTotal(c) }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
   // Returns records in date order with every spreadsheet column filled in.
+  // Each partner contribution is added to the cash of the first record dated on or after it
+  // (as `partnerAdded`). Contributions dated after the last record are in `rows.laterContributions`.
   function compute(list) {
     const epc = num(settings.eggsPerCrate) || 30;
     let remaining = num(settings.openingEggs);
@@ -431,8 +445,12 @@
     let monthIncome = 0;
     let currentMonth = null;
     let deaths = 0;
+    const contribs = cashContributions(list);
+    let next = 0;
 
-    return sorted(list).map(r => {
+    const rows = sorted(list).map(r => {
+      let partnerAdded = 0;
+      while (next < contribs.length && contribs[next].date <= r.date) partnerAdded += contribs[next++].amount;
       const month = monthKey(r.date);
       if (month !== currentMonth) {
         currentMonth = month;
@@ -444,7 +462,7 @@
       monthIncome += salesTotal;
       // Cracked eggs can't be sold, so they leave the stock like giveaways.
       remaining += num(r.eggs) - num(r.cratesSold) * epc - num(r.giveaway) - num(r.cracked);
-      cash += salesTotal + num(r.cashAdded) - feedTotal - num(r.expenseAmt);
+      cash += salesTotal + num(r.cashAdded) + partnerAdded - feedTotal - num(r.expenseAmt);
       deaths += num(r.mortality);
       return Object.assign({}, r, {
         // Birds alive after this day, when the starting number of birds is set in Settings.
@@ -452,15 +470,26 @@
         crates,
         salesTotal,
         feedTotal,
+        partnerAdded,
+        moneyIn: num(r.cashAdded) + partnerAdded,
         incomeGenerated: monthIncome,
         incomeLeft: round(cash, 2),
         remaining: round(remaining, 2),
       });
     });
+    rows.laterContributions = contribs.slice(next);
+    return rows;
+  }
+
+  // Cash on hand now: the last record's income left plus contributions made after it.
+  function cashNow(rows) {
+    const last = rows[rows.length - 1];
+    if (!last) return num(settings.openingCash);
+    return round(last.incomeLeft + (rows.laterContributions || []).reduce((s, c) => s + c.amount, 0), 2);
   }
 
   function totals(rows) {
-    const t = { eggs: 0, cratesSold: 0, sales: 0, feed: 0, expenses: 0, cashAdded: 0, giveaway: 0, feedBags: 0, mortality: 0, cracked: 0 };
+    const t = { eggs: 0, cratesSold: 0, sales: 0, feed: 0, expenses: 0, cashAdded: 0, partnerAdded: 0, moneyIn: 0, giveaway: 0, feedBags: 0, mortality: 0, cracked: 0 };
     rows.forEach(r => {
       t.eggs += num(r.eggs);
       t.cratesSold += num(r.cratesSold);
@@ -469,6 +498,8 @@
       t.feedBags += num(r.feedBags);
       t.expenses += num(r.expenseAmt);
       t.cashAdded += num(r.cashAdded);
+      t.partnerAdded += num(r.partnerAdded);
+      t.moneyIn += num(r.cashAdded) + num(r.partnerAdded);
       t.giveaway += num(r.giveaway);
       t.cracked += num(r.cracked);
       t.mortality += num(r.mortality);
@@ -585,7 +616,7 @@
     const last = rows[rows.length - 1];
     const epc = num(settings.eggsPerCrate) || 30;
     const stock = last ? last.remaining : num(settings.openingEggs);
-    const cash = last ? last.incomeLeft : num(settings.openingCash);
+    const cash = cashNow(rows);
     const all = totals(rows);
 
     let html = '';
@@ -671,7 +702,7 @@
         '<td>' + blankIfZero(num(r.bagPrice) && num(r.feedBags) ? num(r.bagPrice) : 0, fmt) + '</td>' +
         '<td>' + fmt(r.feedTotal) + '</td>' +
         '<td class="text">' + esc(r.note) + '</td>' +
-        '<td class="blue">' + blankIfZero(num(r.cashAdded), fmt) + '</td>' +
+        '<td class="blue">' + blankIfZero(r.moneyIn, fmt) + '</td>' +
         '<td class="text">' + esc(r.expenseDesc) + '</td>' +
         '<td class="red">' + blankIfZero(num(r.expenseAmt), fmt) + '</td>' +
         '<td class="' + (r.incomeLeft < 0 ? 'neg' : 'bold') + '">' + fmt(r.incomeLeft) + '</td>' +
@@ -685,7 +716,7 @@
     $('#sheetTable tfoot').innerHTML =
       '<tr><td>Total</td><td>' + fmt(t.eggs, 0) + '</td><td>' + fmt(t.eggs / (num(settings.eggsPerCrate) || 30)) + '</td><td></td>' +
       '<td>' + fmt(t.cratesSold) + '</td><td>' + fmt(t.sales) + '</td><td></td><td>' + fmt(t.feedBags) + '</td><td></td>' +
-      '<td>' + fmt(t.feed) + '</td><td></td><td>' + blankIfZero(t.cashAdded, fmt) + '</td><td></td>' +
+      '<td>' + fmt(t.feed) + '</td><td></td><td>' + blankIfZero(t.moneyIn, fmt) + '</td><td></td>' +
       '<td class="red">' + fmt(t.expenses) + '</td><td></td><td>' + fmt(t.giveaway, 0) + '</td><td class="red">' + fmt(t.cracked, 0) + '</td><td></td>' +
       '<td class="red">' + fmt(t.mortality, 0) + '</td></tr>';
   }
@@ -696,7 +727,7 @@
     const line = (label, t) =>
       '<td>' + esc(label) + '</td><td>' + fmt(t.eggs, 0) + '</td><td>' + fmt(t.cratesSold) + '</td>' +
       '<td class="blue">' + fmt(t.sales) + '</td><td class="red">' + fmt(t.feed) + '</td><td class="red">' + fmt(t.expenses) + '</td>' +
-      '<td>' + fmt(t.cashAdded) + '</td><td class="' + (t.profit < 0 ? 'neg' : 'bold') + '">' + fmt(t.profit) + '</td><td>' + fmt(t.giveaway, 0) + '</td>' +
+      '<td>' + fmt(t.moneyIn) + '</td><td class="' + (t.profit < 0 ? 'neg' : 'bold') + '">' + fmt(t.profit) + '</td><td>' + fmt(t.giveaway, 0) + '</td>' +
       '<td class="red">' + fmt(t.cracked, 0) + '</td><td class="red">' + fmt(t.mortality, 0) + '</td>';
 
     $('#summaryTable tbody').innerHTML = keys.length
@@ -729,6 +760,11 @@
     const last = inPeriod[inPeriod.length - 1];
     const t = totals(inPeriod);
     const epc = num(settings.eggsPerCrate) || 30;
+    // Contributions after the last record belong to this period if they fall inside it.
+    const isLatest = last === rows[rows.length - 1];
+    const later = isLatest ? (rows.laterContributions || []).filter(c => key === 'all' || monthKey(c.date) === key) : [];
+    const laterTotal = later.reduce((s, c) => s + c.amount, 0);
+    const closingCash = round(last.incomeLeft + laterTotal, 2);
     const openingCash = prev ? prev.incomeLeft : num(settings.openingCash);
     const openingEggs = prev ? prev.remaining : num(settings.openingEggs);
     const period = key === 'all'
@@ -766,10 +802,11 @@
       '<table class="st-table">' +
         line('Cash at the start', m(openingCash)) +
         line('Add: egg sales', m(t.sales)) +
-        line('Add: money added to the business', m(t.cashAdded)) +
+        line('Add: partner contributions', m(t.partnerAdded + laterTotal)) +
+        (t.cashAdded ? line('Add: other money added', m(t.cashAdded)) : '') +
         line('Less: feed', m(-t.feed)) +
         line('Less: other expenses', m(-t.expenses)) +
-        line('<b>Cash at the end (income left)</b>', '<b>' + m(last.incomeLeft) + '</b>', 'st-total') +
+        line('<b>Cash at the end (income left)</b>', '<b>' + m(closingCash) + '</b>', 'st-total') +
       '</table></div>' +
 
       '<div class="st-sec"><h3>3. Partners\' share of ' + (t.profit < 0 ? 'loss' : 'profit') + '</h3>' +
@@ -969,6 +1006,7 @@
       (num(r.feedBags) ? item('Price per bag', money(num(r.bagPrice))) : '') +
       item('Feed total', money(r.feedTotal)) +
       (num(r.cashAdded) ? item('Money added', money(num(r.cashAdded)), 'blue') : '') +
+      (r.partnerAdded ? item('Partner contributions', money(r.partnerAdded), 'blue') : '') +
       (r.expenseDesc || num(r.expenseAmt) ? item(r.expenseDesc || 'Other expense', money(num(r.expenseAmt)), 'red') : '') +
       item('Income left', money(r.incomeLeft)) +
       item('Eggs giveaway', fmt(num(r.giveaway), 0)) +
@@ -1278,18 +1316,18 @@
       .concat(shown.map(r => [
         { v: r.date, style: 'date' }, num(r.eggs), round(r.crates, 2), amt(num(r.cratePrice)), num(r.cratesSold), amt(r.salesTotal),
         amt(r.incomeGenerated), opt(r.feedBags, v => v), num(r.feedBags) ? amt(num(r.bagPrice)) : null, amt(r.feedTotal), r.note || null,
-        opt(r.cashAdded, amt), r.expenseDesc || null, opt(r.expenseAmt, amt), amt(r.incomeLeft), num(r.giveaway), num(r.cracked),
+        opt(r.moneyIn, amt), r.expenseDesc || null, opt(r.expenseAmt, amt), amt(r.incomeLeft), num(r.giveaway), num(r.cracked),
         r.remaining, num(r.mortality), r.mortalityCause || null,
       ]))
       .concat([[bold('Total'), bold(t.eggs), bold(round(t.eggs / epc, 2)), null, bold(t.cratesSold), boldAmt(t.sales), null,
-        bold(t.feedBags), null, boldAmt(t.feed), null, boldAmt(t.cashAdded), null, boldAmt(t.expenses), null,
+        bold(t.feedBags), null, boldAmt(t.feed), null, boldAmt(t.moneyIn), null, boldAmt(t.expenses), null,
         bold(t.giveaway), bold(t.cracked), null, bold(t.mortality), null]]);
 
     const byMonth = groupByMonth(rows);
     const months = Object.keys(byMonth).sort();
     const monthLine = (label, m, style) => [style ? bold(label) : label]
       .concat([m.eggs, m.cratesSold].map(v => (style ? bold(v) : v)))
-      .concat([m.sales, m.feed, m.expenses, m.cashAdded, m.profit].map(style ? boldAmt : amt))
+      .concat([m.sales, m.feed, m.expenses, m.moneyIn, m.profit].map(style ? boldAmt : amt))
       .concat([m.giveaway, m.cracked, m.mortality].map(v => (style ? bold(v) : v)));
     const summary = [head(['Month', 'Eggs Collected', 'Crates Sold', 'Sales Income', 'Feed Cost', 'Other Expenses', 'Money Added',
       'Profit', 'Eggs Giveaway', 'Cracked Eggs', 'Mortality'])]
