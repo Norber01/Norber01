@@ -106,7 +106,7 @@
     // date, eggs, price per crate, crates sold, feed bags, price per bag, note, other expense, amount, money added, giveaway
     ['2026-10-08', 346, 40, 9.5, 0, 0, '', '', 0, 0, 48],
     ['2026-10-09', 97, 40, 3, 3, 345, '700gh was added to the income generated from eggs to buy feed and other hygiene items',
-      'Other hygiene items', 165, 0, 15], // Ally's 700 is on the Partners page,
+      'Other hygiene items', 165, 0, 15], // Ally's 700 is on the Partners page
     ['2026-10-10', 123, 40, 3, 0, 0, '', '', 0, 0, 15],
     ['2026-10-11', 137, 40, 4, 0, 0, '', '', 0, 0, 20],
     ['2026-10-12', 155, 40, 1, 0, 0, '', '', 0, 0, 5],
