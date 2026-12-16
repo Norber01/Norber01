@@ -71,24 +71,30 @@ A branch that sells your eggs gets its own page and sign-in, separate from the f
 
 `https://norber01.github.io/Norber01/poultry-tracker/branch.html`
 
-- **The branch** logs in with the branch password (any name they type is shown on their entries). They record,
-  for each day: crates taken from the farm and the farm price per crate, crates sold and their selling price,
-  cracked eggs, money paid to the farm, and their own expenses. They can edit or delete their entries, and they see
-  their crates in stock, what they owe the farm, cash in hand, profit and a monthly summary.
-  They never see the farm's records, partners or settings.
-- **The general manager** sees the same numbers on **Home → 🏪 branch name**, read-only, and sets the branch name,
-  the farm price per crate and the branch password in **Settings → Branch** (leave "current password" empty the
-  first time). The sales manager and guests can't see the branch.
+- **Two staff logins.** The branch's staff pick **Staff 1** or **Staff 2** (shown with their names once set) and type
+  their own password. Each entry shows who added it. Each person can change their own password on the branch's
+  **Settings** page.
+- **What they record**, per day: crates taken from the farm and the farm price per crate, crates sold and their
+  selling price, cracked eggs, money paid to the farm, money added to the branch's cash, and their own expenses.
+  They can edit or delete their entries.
+- **What they see:** crates in stock, what they owe the farm, cash in hand, profit, this month's totals, all entries
+  and a monthly summary. They never see the farm's records, partners or settings.
+- **Their Settings page:** branch name, Staff 1 and Staff 2 names, cash at hand before the first entry, usual selling
+  price, and "Change my password".
+- **The general manager** sees the branch's numbers read-only on **Home → 🏪 branch name**, and in
+  **Settings → Branch** sets the price per crate the branch pays the farm and creates each staff member's first
+  password (or changes it with their current password). The sales manager and guests can't see the branch.
 - The branch's entries don't change the farm's numbers. Keep recording crates given to the branch as crates sold
   in the daily records.
-- It needs Firebase and the latest [firestore.rules](firestore.rules) published.
+- It needs Firebase. Changes to [firestore.rules](firestore.rules) are published automatically when merged
+  (see [FIREBASE_SETUP.md](FIREBASE_SETUP.md)).
 
 The branch's calculations:
 
 - **Crates in stock** = crates taken − crates sold − cracked eggs ÷ eggs per crate
 - **Owed to farm** = crates taken × farm price − money paid to the farm
 - **Profit** = sales − cost of the crates sold or cracked (at the average farm price) − expenses
-- **Cash in hand** = sales − money paid to the farm − expenses
+- **Cash in hand** = cash at the start + money added + sales − money paid to the farm − expenses
 
 ## Screens
 

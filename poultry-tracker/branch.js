@@ -1,38 +1,41 @@
-/* Branch page: the branch's own login and records.
+/* Branch page: the branch's own login, records and settings.
  *
- * The branch logs in with one shared password (set by the general manager in the main app's
- * Settings → Branch). It can add, edit and delete its own entries and sees only its own numbers,
- * never the farm's records. The general manager sees the same numbers, read-only, in the main app.
+ * The branch has two staff logins (Staff 1 and Staff 2), each with its own password. The general
+ * manager creates them in the main app's Settings → Branch; each person can then change their own
+ * password here. The branch adds, edits and deletes its own entries, sets its name, staff names,
+ * cash at the start and usual selling price, and sees only its own numbers, never the farm's
+ * records. The general manager sees the same numbers, read-only, in the main app.
  * Needs the online database (Firebase).
  */
 (function () {
   'use strict';
 
   const B = window.BranchCore;
-  const { num, fmt, esc, showDate, todayISO } = B;
+  const { num, fmt, esc, showDate, todayISO, STAFF } = B;
   const CONFIG = window.FIREBASE_CONFIG || null;
-  const BRANCH_EMAIL = 'branch@poultry-tracker.app';
   // Firebase needs passwords of at least 6 characters, so a fixed ending is added behind the scenes (as in the main app).
   const PW_SUFFIX = '#poultry';
-  const NAME_KEY = 'poultry.branch.name';
-  // The branch name, remembered so the login page can show it before anyone logs in.
-  const TITLE_KEY = 'poultry.branch.title';
+  // Remembered on this phone so the login page can show the names before anyone logs in.
+  const CACHE_KEY = 'poultry.branch.names';
+  const LAST_STAFF_KEY = 'poultry.branch.lastStaff';
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
 
   let online = null;
   let entries = [];
-  let info = { name: '', currency: 'GH₵', eggsPerCrate: 30, farmPrice: 0 };
+  // branchInfo/info: set by the general manager. branchInfo/settings: set by the branch.
+  let farmInfo = { farmPrice: 0, currency: 'GH₵', eggsPerCrate: 30, name: '' };
+  let branchSettings = { name: '', staff1: '', staff2: '', openingCash: 0, sellPrice: 0 };
   let listeners = [];
   let syncState = 'connecting';
-  let userName = '';
+  let staffKey = null;
 
-  function load(key) {
-    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  function loadJSON(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
   }
   function save(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
   }
 
   let toastTimer = null;
@@ -44,8 +47,12 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
+  function info() {
+    return Object.assign({}, farmInfo, branchSettings, { name: branchSettings.name || farmInfo.name || '' });
+  }
+
   function money(n) {
-    return B.moneyFn(info)(n);
+    return B.moneyFn(info())(n);
   }
 
   function uid() {
@@ -62,8 +69,17 @@
     });
   }
 
-  function branchName() {
-    return info.name || load(TITLE_KEY) || 'Branch';
+  function names() {
+    const cached = loadJSON(CACHE_KEY, {});
+    return {
+      branch: info().name || cached.branch || 'Branch',
+      staff1: branchSettings.staff1 || cached.staff1 || STAFF.staff1.label,
+      staff2: branchSettings.staff2 || cached.staff2 || STAFF.staff2.label,
+    };
+  }
+
+  function staffName(key) {
+    return names()[key] || '';
   }
 
   // ---------- Navigation ----------
@@ -78,6 +94,7 @@
     const btn = e.target.closest('[data-goto]');
     if (btn) {
       if (btn.dataset.goto === 'add') resetForm();
+      if (btn.dataset.goto === 'settings') fillSettings();
       go(btn.dataset.goto);
       return;
     }
@@ -87,25 +104,41 @@
 
   // ---------- Screens ----------
 
+  function renderNames() {
+    const n = names();
+    $('#branchTitle').textContent = n.branch;
+    $('#loginTitle').textContent = n.branch;
+    $('#staff1Label').textContent = n.staff1;
+    $('#staff2Label').textContent = n.staff2;
+    document.title = n.branch + ' · Poultry Tracker';
+    if (staffKey) {
+      const label = STAFF[staffKey].label;
+      $('#whoAmI').textContent = staffName(staffKey) === label ? label : staffName(staffKey) + ' · ' + label;
+    }
+  }
+
   function render() {
-    const rows = B.compute(entries, info);
-    $('#branchTitle').textContent = branchName();
-    $('#loginTitle').textContent = branchName();
-    document.title = branchName() + ' · Poultry Tracker';
-    $('#dashboard').innerHTML = B.dashboardHTML(rows, info);
-    $('#entriesTable').innerHTML = B.entriesHTML(rows, info, { editable: true });
-    $('#summaryTable').innerHTML = B.summaryHTML(rows, info) || '<p class="empty">No entries yet.</p>';
+    const details = info();
+    const rows = B.compute(entries, details);
+    renderNames();
+    $('#dashboard').innerHTML = B.dashboardHTML(rows, details);
+    $('#entriesTable').innerHTML = B.entriesHTML(rows, details, { editable: true });
+    $('#summaryTable').innerHTML = B.summaryHTML(rows, details) || '<p class="empty">No entries yet.</p>';
     const recent = rows.slice(-5).reverse();
     $('#recentList').innerHTML = recent.length ? recent.map(r => {
       const bits = [];
       if (num(r.cratesTaken)) bits.push(fmt(num(r.cratesTaken)) + ' crates taken');
       if (num(r.cratesSold)) bits.push(fmt(num(r.cratesSold)) + ' sold');
       if (num(r.paid)) bits.push(money(num(r.paid)) + ' paid');
+      if (num(r.added)) bits.push(money(num(r.added)) + ' added');
       if (num(r.expenseAmt)) bits.push(money(num(r.expenseAmt)) + ' expenses');
       return '<div class="recent-item" data-entry="' + esc(r.id) + '"><div><div class="d">' + esc(showDate(r.date)) + '</div>' +
         '<div class="m">' + esc(bits.join(' · ') || r.note || '') + '</div></div>' +
         '<div class="r">' + esc(money(r.sales)) + '<div class="m">stock ' + esc(fmt(r.stock)) + '</div></div></div>';
     }).join('') : '<p class="empty">No entries yet. Tap ＋ Add to record crates taken or sold.</p>';
+    $('#farmPriceNote').textContent = num(farmInfo.farmPrice)
+      ? 'The farm charges ' + money(num(farmInfo.farmPrice)) + ' per crate (set by the general manager).'
+      : '';
     updateSyncStatus();
   }
 
@@ -121,7 +154,7 @@
   const form = $('#entryForm');
 
   function lastEntry() {
-    return B.compute(entries, info).slice(-1)[0];
+    return B.compute(entries, info()).slice(-1)[0];
   }
 
   function resetForm() {
@@ -129,8 +162,8 @@
     form.elements.id.value = '';
     form.elements.date.value = todayISO();
     const last = lastEntry();
-    form.elements.farmPrice.value = num(info.farmPrice) || (last && num(last.farmPrice)) || '';
-    form.elements.sellPrice.value = (last && num(last.sellPrice)) || '';
+    form.elements.farmPrice.value = num(farmInfo.farmPrice) || (last && num(last.farmPrice)) || '';
+    form.elements.sellPrice.value = num(branchSettings.sellPrice) || (last && num(last.sellPrice)) || '';
     $('#formTitle').textContent = 'Add an entry';
     $('#deleteEntry').hidden = true;
     updatePreview();
@@ -157,7 +190,7 @@
     B.NUMBER_FIELDS.forEach(k => { e[k] = num(form.elements[k].value); });
     e.expenseDesc = form.elements.expenseDesc.value.trim();
     e.note = form.elements.note.value.trim();
-    e.by = existing && existing.by ? existing.by : userName;
+    e.by = existing && existing.by ? existing.by : staffName(staffKey);
     e.created = existing ? existing.created : Date.now();
     e.updated = Date.now();
     return e;
@@ -165,14 +198,15 @@
 
   function updatePreview() {
     const draft = readForm();
-    const rows = B.compute(entries.filter(x => x.id !== draft.id).concat([draft]), info);
+    const rows = B.compute(entries.filter(x => x.id !== draft.id).concat([draft]), info());
     const r = rows.find(x => x.id === draft.id);
     $('#formPreview').innerHTML =
       '<div>Cost of crates taken<b>' + esc(money(r.cost)) + '</b></div>' +
       '<div>Sales<b>' + esc(money(r.sales)) + '</b></div>' +
       '<div class="' + (r.profit < 0 ? 'warn' : '') + '">Profit<b>' + esc(money(r.profit)) + '</b></div>' +
       '<div class="' + (r.stock < 0 ? 'warn' : '') + '">Crates in stock<b>' + esc(fmt(r.stock)) + '</b></div>' +
-      '<div class="' + (r.owed > 0 ? 'warn' : '') + '">Owed to farm<b>' + esc(money(r.owed)) + '</b></div>';
+      '<div class="' + (r.owed > 0 ? 'warn' : '') + '">Owed to farm<b>' + esc(money(r.owed)) + '</b></div>' +
+      '<div class="' + (r.cash < 0 ? 'warn' : '') + '">Cash in hand<b>' + esc(money(r.cash)) + '</b></div>';
   }
 
   form.addEventListener('input', updatePreview);
@@ -182,7 +216,7 @@
     const entry = readForm();
     const empty = B.NUMBER_FIELDS.every(k => k === 'farmPrice' || k === 'sellPrice' || !entry[k]);
     if (empty && !entry.note) {
-      toast('Enter crates taken, crates sold, a payment or an expense');
+      toast('Enter crates taken or sold, a payment, money added or an expense');
       return;
     }
     const data = Object.assign({}, entry);
@@ -200,19 +234,83 @@
     go('records');
   });
 
+  // ---------- Settings ----------
+
+  const settingsForm = $('#settingsForm');
+
+  function fillSettings(fromLiveUpdate) {
+    if (fromLiveUpdate && settingsForm.contains(document.activeElement)) return;
+    const s = branchSettings;
+    settingsForm.elements.name.value = s.name || farmInfo.name || '';
+    settingsForm.elements.staff1.value = s.staff1 || '';
+    settingsForm.elements.staff2.value = s.staff2 || '';
+    settingsForm.elements.openingCash.value = num(s.openingCash) || '';
+    settingsForm.elements.sellPrice.value = num(s.sellPrice) || '';
+    $('#passwordLegend').textContent = 'Change my password (' + staffName(staffKey || 'staff1') + ')';
+  }
+
+  settingsForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = settingsForm.elements;
+    const next = {
+      name: f.name.value.trim(),
+      staff1: f.staff1.value.trim(),
+      staff2: f.staff2.value.trim(),
+      openingCash: num(f.openingCash.value),
+      sellPrice: num(f.sellPrice.value),
+    };
+    branchSettings = next;
+    rememberNames();
+    online.db.collection('branchInfo').doc('settings').set(next).catch(err => toast('Could not save: ' + err.message));
+    render();
+    toast('Settings saved');
+  });
+
+  $('#passwordForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target;
+    const user = online.auth.currentUser;
+    const button = f.querySelector('button[type=submit]');
+    button.disabled = true;
+    try {
+      const cred = firebase.auth.EmailAuthProvider.credential(user.email, f.elements.current.value.trim() + PW_SUFFIX);
+      await user.reauthenticateWithCredential(cred);
+      await user.updatePassword(f.elements.password.value.trim() + PW_SUFFIX);
+      f.reset();
+      toast('Password changed');
+    } catch (err) {
+      toast(/password|credential/i.test(err.code || '') ? 'The current password is wrong' : 'Could not change the password: ' + err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  function rememberNames() {
+    const n = names();
+    save(CACHE_KEY, { branch: n.branch, staff1: n.staff1, staff2: n.staff2 });
+  }
+
   // ---------- Login ----------
+
+  function staffForEmail(email) {
+    return Object.keys(STAFF).find(k => STAFF[k].email === email) || null;
+  }
 
   function showLogin(message) {
     document.body.className = 'logged-out';
+    renderNames();
     $('#loginError').textContent = message || '';
-    $('#loginForm').elements.password.value = '';
-    $('#loginForm').elements.name.value = load(NAME_KEY);
+    const f = $('#loginForm');
+    f.elements.password.value = '';
+    const last = loadJSON(LAST_STAFF_KEY, null);
+    const radio = last && f.querySelector('input[value="' + last + '"]');
+    if (radio) radio.checked = true;
   }
 
-  function startSession() {
+  function startSession(key) {
+    staffKey = key;
     document.body.className = '';
-    userName = load(NAME_KEY);
-    $('#whoAmI').textContent = (userName ? userName + ' · ' : '') + 'Branch';
+    save(LAST_STAFF_KEY, key);
     startListeners();
     resetForm();
     render();
@@ -222,7 +320,7 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
-    const name = f.elements.name.value.trim();
+    const key = f.elements.staff.value;
     const password = f.elements.password.value.trim();
     const button = f.querySelector('button[type=submit]');
     if (!online) {
@@ -231,14 +329,13 @@
     }
     button.disabled = true;
     try {
-      await online.auth.signInWithEmailAndPassword(BRANCH_EMAIL, password + PW_SUFFIX);
-      save(NAME_KEY, name);
-      startSession();
+      await online.auth.signInWithEmailAndPassword(STAFF[key].email, password + PW_SUFFIX);
+      startSession(key);
     } catch (err) {
       const msg = {
         'auth/network-request-failed': 'No internet connection. Connect to log in.',
         'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
-      }[err.code] || 'Wrong password. Ask the general manager for the branch password.';
+      }[err.code] || 'Wrong password for ' + staffName(key) + '. Ask the general manager if you have no password yet.';
       $('#loginError').textContent = msg;
     } finally {
       button.disabled = false;
@@ -248,6 +345,7 @@
   $('#logoutBtn').addEventListener('click', () => {
     stopListeners();
     entries = [];
+    staffKey = null;
     online.auth.signOut().catch(() => {});
     showLogin();
   });
@@ -264,12 +362,18 @@
       render();
     }, onError));
     listeners.push(db.collection('branchInfo').doc('info').onSnapshot(doc => {
-      if (doc.exists) info = Object.assign({}, info, doc.data());
-      if (info.name) save(TITLE_KEY, info.name);
+      if (doc.exists) farmInfo = Object.assign({}, farmInfo, doc.data());
+      rememberNames();
       render();
-      if (!form.elements.id.value && !form.elements.farmPrice.value && num(info.farmPrice)) {
-        form.elements.farmPrice.value = num(info.farmPrice);
+      if (!form.elements.id.value && !form.elements.farmPrice.value && num(farmInfo.farmPrice)) {
+        form.elements.farmPrice.value = num(farmInfo.farmPrice);
       }
+    }, onError));
+    listeners.push(db.collection('branchInfo').doc('settings').onSnapshot(doc => {
+      if (doc.exists) branchSettings = Object.assign({ name: '', staff1: '', staff2: '', openingCash: 0, sellPrice: 0 }, doc.data());
+      rememberNames();
+      fillSettings(true);
+      render();
     }, onError));
   }
 
@@ -311,14 +415,16 @@
 
   // ---------- Start ----------
 
-  $('#loginTitle').textContent = branchName();
   showLogin();
   if (!CONFIG) {
     $('#loginError').textContent = 'The branch page needs the online database.';
   } else {
     initOnline().then(() => {
       const user = online.auth.currentUser;
-      if (user && user.email === BRANCH_EMAIL) startSession();
+      const key = user && staffForEmail(user.email);
+      if (key) startSession(key);
+      // An old single branch login: sign it out so the person picks their own login.
+      else if (user) online.auth.signOut().catch(() => {});
     }).catch(err => {
       console.error(err);
       $('#loginError').textContent = 'Could not connect to the online database: ' + err.message;
