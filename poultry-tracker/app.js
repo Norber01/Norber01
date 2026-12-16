@@ -162,6 +162,10 @@
   let users = Object.assign({}, DEFAULT_USERS, load(USERS_KEY, {}));
   // The login lasts until the app or tab is closed, so the next person always starts at the login page.
   let session = loadSession();
+  // The branch's entries and details (general manager only, online only; see branch-core.js).
+  let branchEntries = [];
+  let branchInfo = { name: '', farmPrice: 0 };
+  let branchError = '';
 
   function loadSession() {
     try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
@@ -409,6 +413,8 @@
 
   $('#logoutBtn').addEventListener('click', () => {
     session = null;
+    branchEntries = [];
+    branchInfo = { name: '', farmPrice: 0 };
     saveSession(null);
     if (online) {
       stopListeners();
@@ -530,7 +536,7 @@
 
   // ---------- Navigation ----------
 
-  const VIEW_PERMS = { add: 'edit', contribution: 'gm', settings: 'gm' };
+  const VIEW_PERMS = { add: 'edit', contribution: 'gm', settings: 'gm', branch: 'gm' };
 
   function go(view) {
     if (VIEW_PERMS[view] && !can(VIEW_PERMS[view])) view = 'dashboard';
@@ -977,6 +983,43 @@
     renderStatement(rows);
     renderPartners(rows);
     if (online) publishShop(rows);
+    if (online && can('gm')) renderBranch();
+  }
+
+  // ---------- Branch (read-only for the general manager) ----------
+
+  function branchDetails() {
+    return Object.assign({}, branchInfo, { currency: settings.currency, eggsPerCrate: num(settings.eggsPerCrate) || 30 });
+  }
+
+  function renderBranch() {
+    const B = window.BranchCore;
+    const info = branchDetails();
+    const rows = B.compute(branchEntries, info);
+    const name = branchInfo.name || 'Branch';
+    const last = rows[rows.length - 1];
+    const t = B.totals(rows);
+    $('#branchHomeTitle').textContent = '🏪 ' + name;
+    $('#branchViewTitle').textContent = '🏪 ' + name;
+    $('#branchHome').innerHTML = branchError
+      ? '<div class="row"><b>' + esc(branchError) + '</b></div>'
+      : last
+        ? '<div class="row"><b>Owed to farm: ' + esc(money(last.owed)) + '</b><span>' + esc(fmt(last.stock)) + ' crates in stock</span></div>' +
+          '<div class="row"><span>Taken ' + esc(fmt(t.cratesTaken)) + ' crates · sold ' + esc(fmt(t.cratesSold)) + ' · profit ' + esc(money(t.profit)) + '</span>' +
+          '<span>last entry ' + esc(showDate(last.date)) + '</span></div><div class="go">See the branch\'s records →</div>'
+        : '<div class="row"><span>No entries from the branch yet.</span></div><div class="go">Open →</div>';
+    $('#branchDashboard').innerHTML = branchError ? '<p class="empty">' + esc(branchError) + '</p>' : B.dashboardHTML(rows, info);
+    $('#branchSummary').innerHTML = B.summaryHTML(rows, info) || '<p class="empty">No entries yet.</p>';
+    $('#branchEntries').innerHTML = B.entriesHTML(rows, info, { editable: false });
+  }
+
+  function branchLink() {
+    return new URL('branch.html', location.href).href;
+  }
+
+  function saveBranchInfo() {
+    if (!online || !can('gm')) return Promise.resolve();
+    return online.db.collection('branchInfo').doc('info').set(clean(branchDetails()));
   }
 
   $('#recordsMonth').addEventListener('change', render);
@@ -1254,7 +1297,60 @@
       settingsForm.elements[k].value = settings[k];
     });
     if (!num(settings.shopPrice)) settingsForm.elements.shopPrice.value = '';
+    fillBranchForm();
   }
+
+  const branchForm = $('#branchForm');
+
+  function fillBranchForm(fromLiveUpdate) {
+    $('#branchLink').textContent = branchLink();
+    $('#branchLink').href = branchLink();
+    if (fromLiveUpdate && branchForm.contains(document.activeElement)) return;
+    branchForm.elements.name.value = branchInfo.name || '';
+    branchForm.elements.farmPrice.value = num(branchInfo.farmPrice) || '';
+  }
+
+  branchForm.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!can('gm') || !online) return;
+    branchInfo = Object.assign({}, branchInfo, {
+      name: branchForm.elements.name.value.trim(),
+      farmPrice: num(branchForm.elements.farmPrice.value),
+    });
+    saveBranchInfo().catch(syncError);
+    render();
+    toast('Branch saved');
+  });
+
+  $('#copyBranchLink').addEventListener('click', async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: (branchInfo.name || 'Branch') + ' login', url: branchLink() });
+      else {
+        await navigator.clipboard.writeText(branchLink());
+        toast('Branch link copied');
+      }
+    } catch (e) { /* share sheet closed */ }
+  });
+
+  $('#branchPasswordForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!can('gm') || !online) return;
+    const f = e.target;
+    const button = f.querySelector('button[type=submit]');
+    button.disabled = true;
+    try {
+      await setBranchPassword(f.elements.current.value.trim(), f.elements.password.value.trim());
+      f.reset();
+      toast('Branch password set');
+    } catch (err) {
+      const code = (err && err.code) || '';
+      toast(code === 'auth/email-already-in-use' ? 'A branch password is already set. Type the current one to change it.'
+        : /password|credential/i.test(code) ? 'The current branch password is wrong'
+          : 'Could not set the password: ' + err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   settingsForm.addEventListener('submit', e => {
     e.preventDefault();
@@ -1266,8 +1362,10 @@
     });
     if (!next.eggsPerCrate) next.eggsPerCrate = 30;
     if (!next.currency) next.currency = DEFAULT_SETTINGS.currency;
+    const branchDetailsChanged = next.currency !== settings.currency || next.eggsPerCrate !== settings.eggsPerCrate;
     settings = next;
     persistSettings();
+    if (branchDetailsChanged && online && (branchInfo.name || branchEntries.length)) saveBranchInfo().catch(syncError);
     fillSettings();
     render();
     toast('Settings saved');
@@ -1649,6 +1747,30 @@
     }
   }
 
+  // The branch login (branch.html) is created or changed by the general manager here,
+  // in a separate, temporary connection so this session stays logged in.
+  const BRANCH_EMAIL = 'branch@poultry-tracker.app';
+
+  async function setBranchPassword(current, next) {
+    const tmp = firebase.initializeApp(FIREBASE_CONFIG, 'branch-' + Date.now());
+    try {
+      const auth = tmp.auth();
+      useEmulators(auth, null);
+      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      if (current) {
+        const cred = await auth.signInWithEmailAndPassword(BRANCH_EMAIL, current + PW_SUFFIX);
+        await cred.user.updatePassword(next + PW_SUFFIX);
+      } else {
+        await auth.createUserWithEmailAndPassword(BRANCH_EMAIL, next + PW_SUFFIX);
+      }
+      await auth.signOut();
+    } finally {
+      await tmp.delete();
+    }
+    // Make sure the branch page has a name and price to show.
+    await saveBranchInfo();
+  }
+
   // JSON with sorted keys, so the same data always gives the same text.
   function stableJSON(v) {
     if (Array.isArray(v)) return '[' + v.map(stableJSON).join(',') + ']';
@@ -1731,6 +1853,26 @@
     watch('records', list => { records = list; });
     watch('contributions', list => { partnerData.rows = list; });
     watch('comments', list => { comments = list; });
+    if (can('gm')) {
+      const branchFailed = err => {
+        console.error(err);
+        branchError = err && err.code === 'permission-denied'
+          ? 'Publish the new firestore.rules in Firebase to see the branch.'
+          : 'Could not load the branch: ' + ((err && err.message) || err);
+        queueRender();
+      };
+      listeners.push(db.collection('branch').onSnapshot(snap => {
+        branchError = '';
+        branchEntries = [];
+        snap.forEach(d => branchEntries.push(Object.assign({}, d.data(), { id: d.id })));
+        queueRender();
+      }, branchFailed));
+      listeners.push(db.collection('branchInfo').doc('info').onSnapshot(doc => {
+        branchInfo = Object.assign({ name: '', farmPrice: 0 }, doc.exists ? doc.data() : {});
+        fillBranchForm(true);
+        queueRender();
+      }, branchFailed));
+    }
     listeners.push(db.collection('meta').onSnapshot(snap => {
       snap.forEach(d => {
         const data = d.data();
