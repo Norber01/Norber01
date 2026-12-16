@@ -165,6 +165,7 @@
   // The branch's entries and details (general manager only, online only; see branch-core.js).
   let branchEntries = [];
   let branchInfo = { name: '', farmPrice: 0 };
+  let branchSettings = {};
   let branchError = '';
 
   function loadSession() {
@@ -415,6 +416,7 @@
     session = null;
     branchEntries = [];
     branchInfo = { name: '', farmPrice: 0 };
+    branchSettings = {};
     saveSession(null);
     if (online) {
       stopListeners();
@@ -988,15 +990,22 @@
 
   // ---------- Branch (read-only for the general manager) ----------
 
+  // What the general manager sets (price), plus what the branch sets (name, staff, cash at the start).
   function branchDetails() {
     return Object.assign({}, branchInfo, { currency: settings.currency, eggsPerCrate: num(settings.eggsPerCrate) || 30 });
   }
 
+  function branchView() {
+    return Object.assign({}, branchDetails(), branchSettings, { name: branchSettings.name || branchInfo.name || '' });
+  }
+
   function renderBranch() {
     const B = window.BranchCore;
-    const info = branchDetails();
+    const info = branchView();
     const rows = B.compute(branchEntries, info);
-    const name = branchInfo.name || 'Branch';
+    const name = info.name || 'Branch';
+    $('#staff1Option').textContent = 'Staff 1' + (branchSettings.staff1 ? ' (' + branchSettings.staff1 + ')' : '');
+    $('#staff2Option').textContent = 'Staff 2' + (branchSettings.staff2 ? ' (' + branchSettings.staff2 + ')' : '');
     const last = rows[rows.length - 1];
     const t = B.totals(rows);
     $('#branchHomeTitle').textContent = '🏪 ' + name;
@@ -1306,17 +1315,13 @@
     $('#branchLink').textContent = branchLink();
     $('#branchLink').href = branchLink();
     if (fromLiveUpdate && branchForm.contains(document.activeElement)) return;
-    branchForm.elements.name.value = branchInfo.name || '';
     branchForm.elements.farmPrice.value = num(branchInfo.farmPrice) || '';
   }
 
   branchForm.addEventListener('submit', e => {
     e.preventDefault();
     if (!can('gm') || !online) return;
-    branchInfo = Object.assign({}, branchInfo, {
-      name: branchForm.elements.name.value.trim(),
-      farmPrice: num(branchForm.elements.farmPrice.value),
-    });
+    branchInfo = Object.assign({}, branchInfo, { farmPrice: num(branchForm.elements.farmPrice.value) });
     saveBranchInfo().catch(syncError);
     render();
     toast('Branch saved');
@@ -1324,7 +1329,7 @@
 
   $('#copyBranchLink').addEventListener('click', async () => {
     try {
-      if (navigator.share) await navigator.share({ title: (branchInfo.name || 'Branch') + ' login', url: branchLink() });
+      if (navigator.share) await navigator.share({ title: (branchView().name || 'Branch') + ' login', url: branchLink() });
       else {
         await navigator.clipboard.writeText(branchLink());
         toast('Branch link copied');
@@ -1339,13 +1344,14 @@
     const button = f.querySelector('button[type=submit]');
     button.disabled = true;
     try {
-      await setBranchPassword(f.elements.current.value.trim(), f.elements.password.value.trim());
+      const staff = f.elements.staff.value;
+      await setBranchPassword(staff, f.elements.current.value.trim(), f.elements.password.value.trim());
       f.reset();
-      toast('Branch password set');
+      toast(window.BranchCore.STAFF[staff].label + ' password set');
     } catch (err) {
       const code = (err && err.code) || '';
-      toast(code === 'auth/email-already-in-use' ? 'A branch password is already set. Type the current one to change it.'
-        : /password|credential/i.test(code) ? 'The current branch password is wrong'
+      toast(code === 'auth/email-already-in-use' ? 'That staff password is already set. Type their current one to change it.'
+        : /password|credential/i.test(code) ? 'Their current password is wrong'
           : 'Could not set the password: ' + err.message);
     } finally {
       button.disabled = false;
@@ -1747,21 +1753,20 @@
     }
   }
 
-  // The branch login (branch.html) is created or changed by the general manager here,
+  // The branch's staff logins (branch.html) are created or changed by the general manager here,
   // in a separate, temporary connection so this session stays logged in.
-  const BRANCH_EMAIL = 'branch@poultry-tracker.app';
-
-  async function setBranchPassword(current, next) {
+  async function setBranchPassword(staff, current, next) {
+    const email = window.BranchCore.STAFF[staff].email;
     const tmp = firebase.initializeApp(FIREBASE_CONFIG, 'branch-' + Date.now());
     try {
       const auth = tmp.auth();
       useEmulators(auth, null);
       await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
       if (current) {
-        const cred = await auth.signInWithEmailAndPassword(BRANCH_EMAIL, current + PW_SUFFIX);
+        const cred = await auth.signInWithEmailAndPassword(email, current + PW_SUFFIX);
         await cred.user.updatePassword(next + PW_SUFFIX);
       } else {
-        await auth.createUserWithEmailAndPassword(BRANCH_EMAIL, next + PW_SUFFIX);
+        await auth.createUserWithEmailAndPassword(email, next + PW_SUFFIX);
       }
       await auth.signOut();
     } finally {
@@ -1870,6 +1875,10 @@
       listeners.push(db.collection('branchInfo').doc('info').onSnapshot(doc => {
         branchInfo = Object.assign({ name: '', farmPrice: 0 }, doc.exists ? doc.data() : {});
         fillBranchForm(true);
+        queueRender();
+      }, branchFailed));
+      listeners.push(db.collection('branchInfo').doc('settings').onSnapshot(doc => {
+        branchSettings = doc.exists ? doc.data() : {};
         queueRender();
       }, branchFailed));
     }

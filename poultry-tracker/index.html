@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -340,12 +340,12 @@
         <h2 class="section-title">Branch</h2>
         <fieldset>
           <legend>Branch page</legend>
-          <p class="hint field-wide">The branch logs in on its own page with the branch password. It records crates taken from the farm,
-            crates sold, selling prices, cracked eggs, money paid to the farm and its expenses, and sees only its own numbers.
-            You see them read-only on Home. Keep recording crates given to the branch as crates sold in your daily records.</p>
+          <p class="hint field-wide">The branch's two staff log in on their own page, each with their own password. They record crates taken
+            from the farm, crates sold, selling prices, cracked eggs, money paid to the farm, money added and their expenses, and see
+            only the branch's numbers. They set the branch name and staff names on their own Settings page.
+            You see everything read-only on Home. Keep recording crates given to the branch as crates sold in your daily records.</p>
           <p class="field-wide shop-link"><a id="branchLink" target="_blank" rel="noopener"></a></p>
           <div class="field-wide"><button type="button" class="btn" id="copyBranchLink">Share branch link</button></div>
-          <label class="field"><span>Branch name</span><input type="text" name="name" placeholder="e.g. Town branch"></label>
           <label class="field"><span>Price per crate the branch pays the farm</span><input type="number" name="farmPrice" min="0" step="any" inputmode="decimal"></label>
         </fieldset>
         <div class="form-actions"><button type="submit" class="btn primary">Save branch</button></div>
@@ -353,11 +353,17 @@
 
       <form id="branchPasswordForm" data-online>
         <fieldset>
-          <legend>Branch password</legend>
-          <label class="field"><span>Current branch password (leave empty the first time)</span><input type="password" name="current" autocomplete="off" autocapitalize="off"></label>
-          <label class="field"><span>New branch password</span><input type="password" name="password" required minlength="4" autocomplete="new-password" autocapitalize="off"></label>
+          <legend>Staff passwords</legend>
+          <label class="field"><span>Staff</span>
+            <select name="staff">
+              <option value="staff1" id="staff1Option">Staff 1</option>
+              <option value="staff2" id="staff2Option">Staff 2</option>
+            </select>
+          </label>
+          <label class="field"><span>Their current password (leave empty the first time)</span><input type="password" name="current" autocomplete="off" autocapitalize="off"></label>
+          <label class="field"><span>New password</span><input type="password" name="password" required minlength="4" autocomplete="new-password" autocapitalize="off"></label>
         </fieldset>
-        <div class="form-actions"><button type="submit" class="btn primary">Set branch password</button></div>
+        <div class="form-actions"><button type="submit" class="btn primary">Set staff password</button></div>
       </form>
 
       <form id="passwordForm">
@@ -411,10 +417,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=21"></script>
-  <script src="xlsx.js?v=21"></script>
-  <script src="branch-core.js?v=21"></script>
-  <script src="app.js?v=21"></script>
-  <script src="install.js?v=21"></script>
+  <script src="firebase-config.js?v=22"></script>
+  <script src="xlsx.js?v=22"></script>
+  <script src="branch-core.js?v=22"></script>
+  <script src="app.js?v=22"></script>
+  <script src="install.js?v=22"></script>
 </body>
 </html>

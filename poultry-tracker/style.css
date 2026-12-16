@@ -518,3 +518,4 @@ html:not(.online-mode) [data-online] { display: none; }
 .branch-link .row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .branch-link .row span { color: var(--muted); font-size: .9rem; }
 .branch-link .go { color: var(--orange-strong); font-weight: 600; margin-top: 6px; font-size: .9rem; }
+.role-pick.two { grid-template-columns: repeat(2, 1fr); }

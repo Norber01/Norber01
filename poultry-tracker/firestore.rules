@@ -10,8 +10,8 @@ service cloud.firestore {
     function isGM() { return isLogin('gm@poultry-tracker.app'); }
     function isSales() { return isLogin('sales@poultry-tracker.app'); }
     function isGuest() { return isLogin('guest@poultry-tracker.app'); }
-    // The branch (branch.html) sees only its own entries, never the farm's records.
-    function isBranch() { return isLogin('branch@poultry-tracker.app'); }
+    // The branch's two staff logins (branch.html): they see only the branch's entries, never the farm's records.
+    function isBranch() { return isLogin('branch1@poultry-tracker.app') || isLogin('branch2@poultry-tracker.app'); }
     function signedIn() { return isGM() || isSales() || isGuest(); }
     function ownRole(role) {
       return (isGM() && role == 'gm') || (isSales() && role == 'sales') || (isGuest() && role == 'guest');
@@ -50,10 +50,11 @@ service cloud.firestore {
       allow read: if isBranch() || isGM();
       allow write: if isBranch();
     }
-    // Branch name and default farm price: set by the general manager, read by the branch.
+    // branchInfo/info: the farm's price per crate, set by the general manager.
+    // branchInfo/settings: the branch's name, staff names, cash at the start and selling price, set by the branch.
     match /branchInfo/{id} {
       allow read: if isBranch() || isGM();
-      allow write: if isGM();
+      allow write: if (id == 'info' && isGM()) || (id == 'settings' && isBranch());
     }
 
     // Comments: everyone can comment as themselves and delete their own.
