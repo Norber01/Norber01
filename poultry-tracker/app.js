@@ -1020,6 +1020,7 @@
         : '<div class="row"><span>No entries from the branch yet.</span></div><div class="go">Open →</div>';
     $('#branchDashboard').innerHTML = branchError ? '<p class="empty">' + esc(branchError) + '</p>' : B.dashboardHTML(rows, info);
     $('#branchSummary').innerHTML = B.summaryHTML(rows, info) || '<p class="empty">No entries yet.</p>';
+    $('#branchCustomers').innerHTML = B.customersHTML(rows, info, { payButtons: false });
     $('#branchEntries').innerHTML = B.entriesHTML(rows, info, { editable: false });
   }
 

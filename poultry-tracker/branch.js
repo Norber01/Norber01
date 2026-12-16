@@ -96,6 +96,11 @@
       go(btn.dataset.goto);
       return;
     }
+    const pay = e.target.closest('[data-pay]');
+    if (pay) {
+      recordPayment(pay.dataset.pay, num(pay.dataset.owes));
+      return;
+    }
     const row = e.target.closest('[data-entry]');
     if (row) editEntry(row.dataset.entry);
   });
@@ -117,11 +122,14 @@
     $('#dashboard').innerHTML = B.dashboardHTML(rows, details);
     $('#entriesTable').innerHTML = B.entriesHTML(rows, details, { editable: true });
     $('#summaryTable').innerHTML = B.summaryHTML(rows, details) || '<p class="empty">No entries yet.</p>';
+    $('#customersTable').innerHTML = B.customersHTML(rows, details, { payButtons: true });
+    $('#customerNames').innerHTML = B.customers(rows).map(c => '<option value="' + esc(c.name) + '">').join('');
     const recent = rows.slice(-5).reverse();
     $('#recentList').innerHTML = recent.length ? recent.map(r => {
       const bits = [];
       if (num(r.cratesTaken)) bits.push(fmt(num(r.cratesTaken)) + ' crates taken');
-      if (num(r.cratesSold)) bits.push(fmt(num(r.cratesSold)) + ' sold');
+      if (num(r.cratesSold)) bits.push(fmt(num(r.cratesSold)) + ' sold' + (r.customer ? ' to ' + r.customer : '') + (r.credit > 0 ? ' (owes ' + money(r.credit) + ')' : ''));
+      if (num(r.customerPaid)) bits.push(r.fromCustomer + ' paid ' + money(num(r.customerPaid)));
       if (num(r.paid)) bits.push(money(num(r.paid)) + ' paid');
       if (num(r.added)) bits.push(money(num(r.added)) + ' added');
       if (num(r.expenseAmt)) bits.push(money(num(r.expenseAmt)) + ' expenses');
@@ -159,7 +167,25 @@
     form.elements.sellPrice.value = num(branchSettings.sellPrice) || (last && num(last.sellPrice)) || '';
     $('#formTitle').textContent = 'Add an entry';
     $('#deleteEntry').hidden = true;
+    showPayFields();
     updatePreview();
+  }
+
+  // A customer paying later: open a new entry with their name and what they owe filled in.
+  function recordPayment(name, owes) {
+    resetForm();
+    form.elements.fromCustomer.value = name;
+    form.elements.customerPaid.value = owes || '';
+    $('#formTitle').textContent = 'Payment from ' + name;
+    showPayFields();
+    updatePreview();
+    go('add');
+    form.elements.customerPaid.focus();
+  }
+
+  // "Amount received now" only matters for a part-paid sale.
+  function showPayFields() {
+    $('#receivedBox').hidden = form.elements.payStatus.value !== 'part';
   }
 
   function editEntry(id) {
@@ -167,8 +193,10 @@
     if (!e) return;
     form.reset();
     Array.from(form.elements).forEach(el => {
-      if (el.name && el.name in e) el.value = e[el.name] === 0 ? '' : e[el.name];
+      if (el.type === 'radio') el.checked = el.value === (e[el.name] || 'paid');
+      else if (el.name && el.name in e) el.value = e[el.name] === 0 ? '' : e[el.name];
     });
+    showPayFields();
     form.elements.id.value = e.id;
     $('#formTitle').textContent = 'Edit ' + showDate(e.date);
     $('#deleteEntry').hidden = false;
@@ -182,6 +210,10 @@
     const e = { id, date: form.elements.date.value || todayISO() };
     B.NUMBER_FIELDS.forEach(k => { e[k] = num(form.elements[k].value); });
     e.expenseDesc = form.elements.expenseDesc.value.trim();
+    e.customer = form.elements.customer.value.trim();
+    e.payStatus = e.customer ? form.elements.payStatus.value : 'paid';
+    if (e.payStatus !== 'part') e.received = 0;
+    e.fromCustomer = form.elements.fromCustomer.value.trim();
     e.note = form.elements.note.value.trim();
     e.by = existing && existing.by ? existing.by : staffName();
     e.created = existing ? existing.created : Date.now();
@@ -199,10 +231,12 @@
       '<div class="' + (r.profit < 0 ? 'warn' : '') + '">Profit<b>' + esc(money(r.profit)) + '</b></div>' +
       '<div class="' + (r.stock < 0 ? 'warn' : '') + '">Crates in stock<b>' + esc(fmt(r.stock)) + '</b></div>' +
       '<div class="' + (r.owed > 0 ? 'warn' : '') + '">Owed to farm<b>' + esc(money(r.owed)) + '</b></div>' +
-      '<div class="' + (r.cash < 0 ? 'warn' : '') + '">Cash in hand<b>' + esc(money(r.cash)) + '</b></div>';
+      '<div class="' + (r.cash < 0 ? 'warn' : '') + '">Cash in hand<b>' + esc(money(r.cash)) + '</b></div>' +
+      '<div class="' + (r.customersOwe > 0 ? 'warn' : '') + '">Customers owe<b>' + esc(money(r.customersOwe)) + '</b></div>';
   }
 
   form.addEventListener('input', updatePreview);
+  form.addEventListener('change', e => { if (e.target.name === 'payStatus') { showPayFields(); updatePreview(); } });
 
   form.addEventListener('submit', e => {
     e.preventDefault();
@@ -210,6 +244,16 @@
     const empty = B.NUMBER_FIELDS.every(k => k === 'farmPrice' || k === 'sellPrice' || !entry[k]);
     if (empty && !entry.note) {
       toast('Enter crates taken or sold, a payment, money added or an expense');
+      return;
+    }
+    if (form.elements.payStatus.value !== 'paid' && num(entry.cratesSold) && !entry.customer) {
+      toast('Type who you sold to, so you know who owes');
+      form.elements.customer.focus();
+      return;
+    }
+    if (entry.customerPaid && !entry.fromCustomer) {
+      toast('Type the name of the customer who paid');
+      form.elements.fromCustomer.focus();
       return;
     }
     const data = Object.assign({}, entry);

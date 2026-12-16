@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -73,8 +73,24 @@
           <legend>Sales</legend>
           <label class="field"><span>Crates sold</span><input type="number" name="cratesSold" min="0" step="any" inputmode="decimal"></label>
           <label class="field"><span>Selling price per crate</span><input type="number" name="sellPrice" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Sold to (customer's name, if they pay later)</span><input type="text" name="customer" list="customerNames" placeholder="e.g. Ama"></label>
+          <div class="field field-wide" id="payBox">
+            <span>Payment</span>
+            <div class="pay-pick">
+              <label><input type="radio" name="payStatus" value="paid" checked><span>Paid in full</span></label>
+              <label><input type="radio" name="payStatus" value="unpaid"><span>Not paid yet</span></label>
+              <label><input type="radio" name="payStatus" value="part"><span>Part paid</span></label>
+            </div>
+          </div>
+          <label class="field" id="receivedBox" hidden><span>Amount received now</span><input type="number" name="received" min="0" step="any" inputmode="decimal"></label>
           <label class="field"><span>Cracked / broken eggs</span><input type="number" name="cracked" min="0" step="1" inputmode="numeric"></label>
         </fieldset>
+        <fieldset>
+          <legend>Payment from a customer (for eggs taken earlier)</legend>
+          <label class="field"><span>Customer's name</span><input type="text" name="fromCustomer" list="customerNames" placeholder="e.g. Ama"></label>
+          <label class="field"><span>Amount they paid</span><input type="number" name="customerPaid" min="0" step="any" inputmode="decimal"></label>
+        </fieldset>
+        <datalist id="customerNames"></datalist>
         <fieldset>
           <legend>Money</legend>
           <label class="field"><span>Money paid to the farm</span><input type="number" name="paid" min="0" step="any" inputmode="decimal"></label>
@@ -92,11 +108,19 @@
       </form>
     </section>
 
+    <section id="view-customers" class="view">
+      <h2 class="section-title">Customers</h2>
+      <p class="hint">Customers who took eggs and pay later. When someone pays, tap <b>Record payment</b>.
+        To sell on credit, add a sale, type who you sold to and pick <b>Not paid yet</b> or <b>Part paid</b>.</p>
+      <div id="customersTable"></div>
+    </section>
+
     <section id="view-summary" class="view">
       <h2 class="section-title">Monthly summary</h2>
       <div id="summaryTable"></div>
       <p class="hint">Profit = sales − cost of the crates sold or cracked (at the average farm price) − expenses.
-        Owed to farm = crates taken × farm price − money paid. Cash in hand = cash at the start + money added + sales − money paid to the farm − expenses.</p>
+        Owed to farm = crates taken × farm price − money paid. Customers owe = sales not yet paid for − later payments from customers.
+        Cash in hand = cash at the start + money added + money received from customers (at the sale or later) − money paid to the farm − expenses.</p>
     </section>
 
     <section id="view-settings" class="view">
@@ -124,14 +148,15 @@
     <button data-goto="home" class="active"><span class="ico">🏠</span>Home</button>
     <button data-goto="records"><span class="ico">📋</span>Records</button>
     <button data-goto="add" class="add"><span class="ico">＋</span>Add</button>
+    <button data-goto="customers"><span class="ico">👥</span>Customers</button>
     <button data-goto="summary"><span class="ico">📊</span>Summary</button>
     <button data-goto="settings"><span class="ico">⚙️</span>Settings</button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=23"></script>
-  <script src="branch-core.js?v=23"></script>
-  <script src="branch.js?v=23"></script>
+  <script src="firebase-config.js?v=24"></script>
+  <script src="branch-core.js?v=24"></script>
+  <script src="branch.js?v=24"></script>
 </body>
 </html>
