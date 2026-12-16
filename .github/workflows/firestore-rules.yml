@@ -1,0 +1,35 @@
+# Publishes poultry-tracker/firestore.rules to Firebase whenever it changes on main,
+# so nobody has to paste the rules into the Firebase console by hand.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (see poultry-tracker/FIREBASE_SETUP.md).
+name: Publish Firestore rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - poultry-tracker/firestore.rules
+      - .github/workflows/firestore-rules.yml
+      - .github/scripts/publish-firestore-rules.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the Firebase Admin SDK
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12.7.0
+      - name: Publish the rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node .github/scripts/publish-firestore-rules.mjs poultry-tracker/firestore.rules

@@ -67,3 +67,20 @@ guest with that login's password, the app creates the account by itself.
 - **Who's who online:** the logins use the accounts `gm@poultry-tracker.app`, `sales@poultry-tracker.app` and
   `guest@poultry-tracker.app`. They show up under **Authentication → Users** after the first login. These aren't real
   email addresses.
+
+## Publishing the rules automatically
+
+When a change to [`firestore.rules`](firestore.rules) is merged into `main`, GitHub publishes it to Firebase by
+itself ([workflow](../.github/workflows/firestore-rules.yml)), so you don't need to paste rules into the console.
+It needs a key that lets GitHub change the rules. Set it up once:
+
+1. In the Firebase console, tap the gear icon → **Project settings** → **Service accounts**.
+2. Tap **Generate new private key**, then **Generate key**. A `.json` file downloads.
+   Keep it secret: anyone with it can change your database. Don't send it to anyone, including Claude.
+3. On GitHub, open the repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+4. Name it `FIREBASE_SERVICE_ACCOUNT`, paste the **whole contents** of the `.json` file as the value, and tap **Add secret**.
+5. Delete the `.json` file from your phone or computer.
+
+To check it worked, or to publish the rules again at any time: GitHub → **Actions** → **Publish Firestore rules** →
+**Run workflow**. A green tick means the rules are live. If Firebase finds a mistake in the rules, the run fails
+and the rules that were already live stay in place.
