@@ -77,8 +77,11 @@ A branch that sells your eggs gets its own page and sign-in, separate from the f
 - **What they record**, per day: crates taken from the farm and the farm price per crate, crates sold and their
   selling price, cracked eggs, money paid to the farm, money added to the branch's cash, and their own expenses.
   They can edit or delete their entries.
-- **What they see:** crates in stock, what they owe the farm, cash in hand, profit, this month's totals, all entries
-  and a monthly summary. They never see the farm's records, partners or settings.
+- **Selling on credit.** On a sale they can type who they sold to and pick **Paid in full**, **Not paid yet** or
+  **Part paid** (with the amount received now). The **Customers** tab lists every customer and what they still owe;
+  **Record payment** opens an entry for that customer's later payment. "Ama" and "ama" count as the same customer.
+- **What they see:** crates in stock, what they owe the farm, cash in hand, what customers owe, profit, this month's
+  totals, all entries, customers and a monthly summary. They never see the farm's records, partners or settings.
 - **Their Settings page:** branch name, cash at hand before the first entry and usual selling price.
 - **The general manager** sees the branch's numbers read-only on **Home → 🏪 branch name**, and in
   **Settings → Branch** sets the price per crate the branch pays the farm and each staff member's password
@@ -94,7 +97,9 @@ The branch's calculations:
 - **Crates in stock** = crates taken − crates sold − cracked eggs ÷ eggs per crate
 - **Owed to farm** = crates taken × farm price − money paid to the farm
 - **Profit** = sales − cost of the crates sold or cracked (at the average farm price) − expenses
-- **Cash in hand** = cash at the start + money added + sales − money paid to the farm − expenses
+- **Customers owe** = sales not yet paid for − later payments from customers
+- **Cash in hand** = cash at the start + money added + money received from customers (at the sale or later)
+  − money paid to the farm − expenses (sales on credit count only once they're paid)
 
 ## Screens
 

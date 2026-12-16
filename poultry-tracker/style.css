@@ -519,3 +519,19 @@ html:not(.online-mode) [data-online] { display: none; }
 .branch-link .row span { color: var(--muted); font-size: .9rem; }
 .branch-link .go { color: var(--orange-strong); font-weight: 600; margin-top: 6px; font-size: .9rem; }
 .role-pick.two { grid-template-columns: repeat(2, 1fr); }
+.btn.small-btn { padding: 6px 10px; font-size: .8rem; white-space: nowrap; }
+.pay-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pay-pick label { cursor: pointer; }
+.pay-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pay-pick span {
+  display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 6px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: .85rem; font-weight: 600;
+}
+.pay-pick input:checked + span { background: var(--orange); border-color: var(--orange); color: var(--orange-ink); }
+.pay-pick input:focus-visible + span { outline: 2px solid var(--orange-strong); outline-offset: 2px; }
+.field[hidden] { display: none; }
+.recent.customers { margin-top: 10px; }
+.recent-item.customer .r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.recent-item.customer .owes { color: var(--red); }
+.recent-item.customer .paidup { color: var(--green); }
+.recent-item.customer { cursor: default; }
