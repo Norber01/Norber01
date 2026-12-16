@@ -508,3 +508,13 @@ html:not(.online-mode) [data-online] { display: none; }
 .install-help ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
 .login-links { margin: 14px 0 0; font-size: .85rem; text-align: center; }
 .login-links a { color: var(--muted); }
+
+/* General manager's link from Home to the branch's numbers. */
+.branch-link {
+  display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--orange);
+  border-radius: var(--radius); padding: 12px 14px;
+}
+.branch-link .row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.branch-link .row span { color: var(--muted); font-size: .9rem; }
+.branch-link .go { color: var(--orange-strong); font-weight: 600; margin-top: 6px; font-size: .9rem; }

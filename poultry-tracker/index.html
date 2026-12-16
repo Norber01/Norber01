@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -58,6 +58,10 @@
       <div class="cards" id="statCards"></div>
       <h2 class="section-title">This month</h2>
       <div class="cards" id="monthCards"></div>
+      <div data-perm="gm" data-online>
+        <h2 class="section-title" id="branchHomeTitle">Branch</h2>
+        <button type="button" class="branch-link" data-goto="branch" id="branchHome"></button>
+      </div>
       <h2 class="section-title">Recent days</h2>
       <div id="recentList" class="recent"></div>
     </section>
@@ -282,6 +286,20 @@
       <div id="statement" class="statement"></div>
     </section>
 
+    <!-- BRANCH (general manager only, read-only: the branch enters these on branch.html) -->
+    <section id="view-branch" class="view">
+      <div class="toolbar">
+        <h2 class="section-title" id="branchViewTitle">Branch</h2>
+        <button class="btn" data-goto="dashboard">Back</button>
+      </div>
+      <p class="hint">What the branch records on its own page. You can see it but not change it. The branch never sees the farm's records.</p>
+      <div id="branchDashboard"></div>
+      <h2 class="section-title">Monthly summary</h2>
+      <div id="branchSummary"></div>
+      <h2 class="section-title">All entries</h2>
+      <div id="branchEntries"></div>
+    </section>
+
     <!-- SETTINGS (general manager only) -->
     <section id="view-settings" class="view">
       <form id="settingsForm">
@@ -316,6 +334,30 @@
         <div class="form-actions">
           <button type="submit" class="btn primary">Save settings</button>
         </div>
+      </form>
+
+      <form id="branchForm" data-online>
+        <h2 class="section-title">Branch</h2>
+        <fieldset>
+          <legend>Branch page</legend>
+          <p class="hint field-wide">The branch logs in on its own page with the branch password. It records crates taken from the farm,
+            crates sold, selling prices, cracked eggs, money paid to the farm and its expenses, and sees only its own numbers.
+            You see them read-only on Home. Keep recording crates given to the branch as crates sold in your daily records.</p>
+          <p class="field-wide shop-link"><a id="branchLink" target="_blank" rel="noopener"></a></p>
+          <div class="field-wide"><button type="button" class="btn" id="copyBranchLink">Share branch link</button></div>
+          <label class="field"><span>Branch name</span><input type="text" name="name" placeholder="e.g. Town branch"></label>
+          <label class="field"><span>Price per crate the branch pays the farm</span><input type="number" name="farmPrice" min="0" step="any" inputmode="decimal"></label>
+        </fieldset>
+        <div class="form-actions"><button type="submit" class="btn primary">Save branch</button></div>
+      </form>
+
+      <form id="branchPasswordForm" data-online>
+        <fieldset>
+          <legend>Branch password</legend>
+          <label class="field"><span>Current branch password (leave empty the first time)</span><input type="password" name="current" autocomplete="off" autocapitalize="off"></label>
+          <label class="field"><span>New branch password</span><input type="password" name="password" required minlength="4" autocomplete="new-password" autocapitalize="off"></label>
+        </fieldset>
+        <div class="form-actions"><button type="submit" class="btn primary">Set branch password</button></div>
       </form>
 
       <form id="passwordForm">
@@ -369,9 +411,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20"></script>
-  <script src="xlsx.js?v=20"></script>
-  <script src="app.js?v=20"></script>
-  <script src="install.js?v=20"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="xlsx.js?v=21"></script>
+  <script src="branch-core.js?v=21"></script>
+  <script src="app.js?v=21"></script>
+  <script src="install.js?v=21"></script>
 </body>
 </html>

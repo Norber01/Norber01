@@ -65,6 +65,31 @@ your description, and Call and WhatsApp buttons:
 - It needs Firebase and the latest [firestore.rules](firestore.rules) published (they let anyone read only the
   customer page details, nothing else).
 
+## Branch page
+
+A branch that sells your eggs gets its own page and sign-in, separate from the farm's:
+
+`https://norber01.github.io/Norber01/poultry-tracker/branch.html`
+
+- **The branch** logs in with the branch password (any name they type is shown on their entries). They record,
+  for each day: crates taken from the farm and the farm price per crate, crates sold and their selling price,
+  cracked eggs, money paid to the farm, and their own expenses. They can edit or delete their entries, and they see
+  their crates in stock, what they owe the farm, cash in hand, profit and a monthly summary.
+  They never see the farm's records, partners or settings.
+- **The general manager** sees the same numbers on **Home → 🏪 branch name**, read-only, and sets the branch name,
+  the farm price per crate and the branch password in **Settings → Branch** (leave "current password" empty the
+  first time). The sales manager and guests can't see the branch.
+- The branch's entries don't change the farm's numbers. Keep recording crates given to the branch as crates sold
+  in the daily records.
+- It needs Firebase and the latest [firestore.rules](firestore.rules) published.
+
+The branch's calculations:
+
+- **Crates in stock** = crates taken − crates sold − cracked eggs ÷ eggs per crate
+- **Owed to farm** = crates taken × farm price − money paid to the farm
+- **Profit** = sales − cost of the crates sold or cracked (at the average farm price) − expenses
+- **Cash in hand** = sales − money paid to the farm − expenses
+
 ## Screens
 
 - **Home**: eggs in stock, cash on hand, the latest day's eggs, average eggs per day, and this month's totals and profit

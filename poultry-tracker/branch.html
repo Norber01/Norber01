@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#c8931a">
+  <meta name="description" content="Record the crates a branch takes from the farm, its sales, payments and expenses.">
+  <title>Branch · Poultry Tracker</title>
+  <link rel="manifest" href="branch-manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css?v=21">
+</head>
+<body class="logged-out">
+  <!-- LOGIN -->
+  <div id="loginScreen" class="login">
+    <div class="login-box">
+      <img src="icon.svg" alt="" width="56" height="56">
+      <h1 id="loginTitle">Branch</h1>
+      <form id="loginForm">
+        <p class="hint">Branch login</p>
+        <label class="field"><span>Your name (shown on what you record)</span><input type="text" name="name" autocomplete="name" placeholder="Type your name" required></label>
+        <label class="field"><span>Branch password</span><input type="password" name="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <p class="login-error" id="loginError" role="alert"></p>
+        <button type="submit" class="btn primary wide">Log in</button>
+      </form>
+      <p class="login-links"><a href="privacy.html">Privacy policy</a></p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="32" height="32">
+      <div>
+        <h1 id="branchTitle">Branch</h1>
+        <p class="sub" id="whoAmI"></p>
+        <p class="sync" id="syncStatus" role="status"></p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn small" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view active">
+      <div id="dashboard"></div>
+      <h2 class="section-title">Recent entries</h2>
+      <div id="recentList" class="recent"></div>
+    </section>
+
+    <section id="view-records" class="view">
+      <div class="toolbar">
+        <h2 class="section-title">Records</h2>
+        <button class="btn" data-goto="add">+ Add entry</button>
+      </div>
+      <p class="hint">Tap a row to edit or delete it. Scroll sideways to see every column.</p>
+      <div id="entriesTable"></div>
+    </section>
+
+    <section id="view-add" class="view">
+      <form id="entryForm" autocomplete="off">
+        <input type="hidden" name="id">
+        <h2 class="section-title" id="formTitle">Add an entry</h2>
+        <fieldset>
+          <legend>Crates from the farm</legend>
+          <label class="field"><span>Date</span><input type="date" name="date" required></label>
+          <label class="field"><span>Crates taken from the farm</span><input type="number" name="cratesTaken" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Farm price per crate</span><input type="number" name="farmPrice" min="0" step="any" inputmode="decimal"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Sales</legend>
+          <label class="field"><span>Crates sold</span><input type="number" name="cratesSold" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Selling price per crate</span><input type="number" name="sellPrice" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Cracked / broken eggs</span><input type="number" name="cracked" min="0" step="1" inputmode="numeric"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Money</legend>
+          <label class="field"><span>Money paid to the farm</span><input type="number" name="paid" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Expense (what for)</span><input type="text" name="expenseDesc" placeholder="e.g. transport"></label>
+          <label class="field"><span>Expense amount</span><input type="number" name="expenseAmt" min="0" step="any" inputmode="decimal"></label>
+          <label class="field"><span>Note</span><textarea name="note" rows="2"></textarea></label>
+        </fieldset>
+        <div class="preview" id="formPreview"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Save</button>
+          <button type="button" class="btn danger" id="deleteEntry" hidden>Delete</button>
+          <button type="button" class="btn" data-goto="records">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-summary" class="view">
+      <h2 class="section-title">Monthly summary</h2>
+      <div id="summaryTable"></div>
+      <p class="hint">Profit = sales − cost of the crates sold or cracked (at the average farm price) − expenses.
+        Owed to farm = crates taken × farm price − money paid. Cash in hand = sales − money paid to the farm − expenses.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-goto="home" class="active"><span class="ico">🏠</span>Home</button>
+    <button data-goto="records"><span class="ico">📋</span>Records</button>
+    <button data-goto="add" class="add"><span class="ico">＋</span>Add</button>
+    <button data-goto="summary"><span class="ico">📊</span>Summary</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="firebase-config.js?v=21"></script>
+  <script src="branch-core.js?v=21"></script>
+  <script src="branch.js?v=21"></script>
+</body>
+</html>
