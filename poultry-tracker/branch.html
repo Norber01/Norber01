@@ -11,7 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="logged-out">
   <!-- LOGIN -->
@@ -20,11 +20,7 @@
       <img src="icon.svg" alt="" width="56" height="56">
       <h1 id="loginTitle">Branch</h1>
       <form id="loginForm">
-        <p class="hint">Who is logging in?</p>
-        <div class="role-pick two">
-          <label><input type="radio" name="staff" value="staff1" checked><span id="staff1Label">Staff 1</span></label>
-          <label><input type="radio" name="staff" value="staff2"><span id="staff2Label">Staff 2</span></label>
-        </div>
+        <p class="hint">Type your password to log in.</p>
         <label class="field"><span>Your password</span><input type="password" name="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <p class="login-error" id="loginError" role="alert"></p>
         <button type="submit" class="btn primary wide">Log in</button>
@@ -109,8 +105,6 @@
         <fieldset>
           <legend>Branch</legend>
           <label class="field"><span>Branch name</span><input type="text" name="name" placeholder="e.g. Town branch"></label>
-          <label class="field"><span>Staff 1 name</span><input type="text" name="staff1" placeholder="Staff 1"></label>
-          <label class="field"><span>Staff 2 name</span><input type="text" name="staff2" placeholder="Staff 2"></label>
         </fieldset>
         <fieldset>
           <legend>Money</legend>
@@ -121,15 +115,8 @@
         <div class="form-actions"><button type="submit" class="btn primary">Save settings</button></div>
       </form>
 
-      <form id="passwordForm" autocomplete="off">
-        <h2 class="section-title">My password</h2>
-        <fieldset>
-          <legend id="passwordLegend">Change my password</legend>
-          <label class="field"><span>Current password</span><input type="password" name="current" required autocomplete="current-password" autocapitalize="off"></label>
-          <label class="field"><span>New password</span><input type="password" name="password" required minlength="4" autocomplete="new-password" autocapitalize="off"></label>
-        </fieldset>
-        <div class="form-actions"><button type="submit" class="btn primary">Change my password</button></div>
-      </form>
+      <h2 class="section-title">Password</h2>
+      <p class="hint">To change your password, contact the general manager.</p>
     </section>
   </main>
 
@@ -143,8 +130,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=22"></script>
-  <script src="branch-core.js?v=22"></script>
-  <script src="branch.js?v=22"></script>
+  <script src="firebase-config.js?v=23"></script>
+  <script src="branch-core.js?v=23"></script>
+  <script src="branch.js?v=23"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 /* Branch page: the branch's own login, records and settings.
  *
- * The branch has two staff logins (Staff 1 and Staff 2), each with its own password. The general
- * manager creates them in the main app's Settings → Branch; each person can then change their own
- * password here. The branch adds, edits and deletes its own entries, sets its name, staff names,
- * cash at the start and usual selling price, and sees only its own numbers, never the farm's
- * records. The general manager sees the same numbers, read-only, in the main app.
+ * The branch has two staff logins, each with its own password. Staff log in with just their password:
+ * the app tries both logins and finds whose it is. Only the general manager sets the staff names and
+ * passwords (main app, Settings → Branch); staff never see "Staff 1" or "Staff 2". The branch adds,
+ * edits and deletes its own entries, sets its name, cash at the start and usual selling price, and
+ * sees only its own numbers, never the farm's records. The general manager sees the same numbers, read-only, in the main app.
  * Needs the online database (Firebase).
  */
 (function () {
@@ -15,18 +15,17 @@
   const CONFIG = window.FIREBASE_CONFIG || null;
   // Firebase needs passwords of at least 6 characters, so a fixed ending is added behind the scenes (as in the main app).
   const PW_SUFFIX = '#poultry';
-  // Remembered on this phone so the login page can show the names before anyone logs in.
+  // Remembered on this phone so the login page can show the branch name before anyone logs in.
   const CACHE_KEY = 'poultry.branch.names';
-  const LAST_STAFF_KEY = 'poultry.branch.lastStaff';
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
 
   let online = null;
   let entries = [];
-  // branchInfo/info: set by the general manager. branchInfo/settings: set by the branch.
-  let farmInfo = { farmPrice: 0, currency: 'GH₵', eggsPerCrate: 30, name: '' };
-  let branchSettings = { name: '', staff1: '', staff2: '', openingCash: 0, sellPrice: 0 };
+  // branchInfo/info: price and staff names, set by the general manager. branchInfo/settings: set by the branch.
+  let farmInfo = { farmPrice: 0, currency: 'GH₵', eggsPerCrate: 30, name: '', staff1: '', staff2: '' };
+  let branchSettings = { name: '', openingCash: 0, sellPrice: 0 };
   let listeners = [];
   let syncState = 'connecting';
   let staffKey = null;
@@ -69,17 +68,13 @@
     });
   }
 
-  function names() {
-    const cached = loadJSON(CACHE_KEY, {});
-    return {
-      branch: info().name || cached.branch || 'Branch',
-      staff1: branchSettings.staff1 || cached.staff1 || STAFF.staff1.label,
-      staff2: branchSettings.staff2 || cached.staff2 || STAFF.staff2.label,
-    };
+  function branchName() {
+    return info().name || loadJSON(CACHE_KEY, {}).branch || 'Branch';
   }
 
+  // The person's name as the general manager set it; never "Staff 1" or "Staff 2".
   function staffName(key) {
-    return names()[key] || '';
+    return (key && farmInfo[key]) || 'Branch staff';
   }
 
   // ---------- Navigation ----------
@@ -105,16 +100,11 @@
   // ---------- Screens ----------
 
   function renderNames() {
-    const n = names();
-    $('#branchTitle').textContent = n.branch;
-    $('#loginTitle').textContent = n.branch;
-    $('#staff1Label').textContent = n.staff1;
-    $('#staff2Label').textContent = n.staff2;
-    document.title = n.branch + ' · Poultry Tracker';
-    if (staffKey) {
-      const label = STAFF[staffKey].label;
-      $('#whoAmI').textContent = staffName(staffKey) === label ? label : staffName(staffKey) + ' · ' + label;
-    }
+    const name = branchName();
+    $('#branchTitle').textContent = name;
+    $('#loginTitle').textContent = name;
+    document.title = name + ' · Poultry Tracker';
+    if (staffKey) $('#whoAmI').textContent = staffName(staffKey);
   }
 
   function render() {
@@ -242,11 +232,8 @@
     if (fromLiveUpdate && settingsForm.contains(document.activeElement)) return;
     const s = branchSettings;
     settingsForm.elements.name.value = s.name || farmInfo.name || '';
-    settingsForm.elements.staff1.value = s.staff1 || '';
-    settingsForm.elements.staff2.value = s.staff2 || '';
     settingsForm.elements.openingCash.value = num(s.openingCash) || '';
     settingsForm.elements.sellPrice.value = num(s.sellPrice) || '';
-    $('#passwordLegend').textContent = 'Change my password (' + staffName(staffKey || 'staff1') + ')';
   }
 
   settingsForm.addEventListener('submit', e => {
@@ -254,8 +241,6 @@
     const f = settingsForm.elements;
     const next = {
       name: f.name.value.trim(),
-      staff1: f.staff1.value.trim(),
-      staff2: f.staff2.value.trim(),
       openingCash: num(f.openingCash.value),
       sellPrice: num(f.sellPrice.value),
     };
@@ -266,28 +251,8 @@
     toast('Settings saved');
   });
 
-  $('#passwordForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = e.target;
-    const user = online.auth.currentUser;
-    const button = f.querySelector('button[type=submit]');
-    button.disabled = true;
-    try {
-      const cred = firebase.auth.EmailAuthProvider.credential(user.email, f.elements.current.value.trim() + PW_SUFFIX);
-      await user.reauthenticateWithCredential(cred);
-      await user.updatePassword(f.elements.password.value.trim() + PW_SUFFIX);
-      f.reset();
-      toast('Password changed');
-    } catch (err) {
-      toast(/password|credential/i.test(err.code || '') ? 'The current password is wrong' : 'Could not change the password: ' + err.message);
-    } finally {
-      button.disabled = false;
-    }
-  });
-
   function rememberNames() {
-    const n = names();
-    save(CACHE_KEY, { branch: n.branch, staff1: n.staff1, staff2: n.staff2 });
+    save(CACHE_KEY, { branch: branchName() });
   }
 
   // ---------- Login ----------
@@ -302,15 +267,11 @@
     $('#loginError').textContent = message || '';
     const f = $('#loginForm');
     f.elements.password.value = '';
-    const last = loadJSON(LAST_STAFF_KEY, null);
-    const radio = last && f.querySelector('input[value="' + last + '"]');
-    if (radio) radio.checked = true;
   }
 
   function startSession(key) {
     staffKey = key;
     document.body.className = '';
-    save(LAST_STAFF_KEY, key);
     startListeners();
     resetForm();
     render();
@@ -320,7 +281,6 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
-    const key = f.elements.staff.value;
     const password = f.elements.password.value.trim();
     const button = f.querySelector('button[type=submit]');
     if (!online) {
@@ -328,14 +288,23 @@
       return;
     }
     button.disabled = true;
+    // Each member of staff has a different password, so trying both logins finds whose it is.
+    let lastErr = null;
     try {
-      await online.auth.signInWithEmailAndPassword(STAFF[key].email, password + PW_SUFFIX);
-      startSession(key);
-    } catch (err) {
+      for (const key of Object.keys(STAFF)) {
+        try {
+          await online.auth.signInWithEmailAndPassword(STAFF[key].email, password + PW_SUFFIX);
+          startSession(key);
+          return;
+        } catch (err) {
+          lastErr = err;
+          if (err.code === 'auth/network-request-failed' || err.code === 'auth/too-many-requests') break;
+        }
+      }
       const msg = {
         'auth/network-request-failed': 'No internet connection. Connect to log in.',
         'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
-      }[err.code] || 'Wrong password for ' + staffName(key) + '. Ask the general manager if you have no password yet.';
+      }[lastErr && lastErr.code] || 'Wrong password. Contact the general manager if you have forgotten it.';
       $('#loginError').textContent = msg;
     } finally {
       button.disabled = false;
@@ -370,7 +339,7 @@
       }
     }, onError));
     listeners.push(db.collection('branchInfo').doc('settings').onSnapshot(doc => {
-      if (doc.exists) branchSettings = Object.assign({ name: '', staff1: '', staff2: '', openingCash: 0, sellPrice: 0 }, doc.data());
+      if (doc.exists) branchSettings = Object.assign({ name: '', openingCash: 0, sellPrice: 0 }, doc.data());
       rememberNames();
       fillSettings(true);
       render();
