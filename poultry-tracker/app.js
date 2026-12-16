@@ -1004,8 +1004,9 @@
     const info = branchView();
     const rows = B.compute(branchEntries, info);
     const name = info.name || 'Branch';
-    $('#staff1Option').textContent = 'Staff 1' + (branchInfo.staff1 ? ' (' + branchInfo.staff1 + ')' : '');
-    $('#staff2Option').textContent = 'Staff 2' + (branchInfo.staff2 ? ' (' + branchInfo.staff2 + ')' : '');
+    // Names come from the last person who logged in with each password.
+    $('#staff1Option').textContent = 'Staff 1' + (branchSettings.staff1Name ? ' (last used by ' + branchSettings.staff1Name + ')' : '');
+    $('#staff2Option').textContent = 'Staff 2' + (branchSettings.staff2Name ? ' (last used by ' + branchSettings.staff2Name + ')' : '');
     const last = rows[rows.length - 1];
     const t = B.totals(rows);
     $('#branchHomeTitle').textContent = '🏪 ' + name;
@@ -1316,18 +1317,12 @@
     $('#branchLink').href = branchLink();
     if (fromLiveUpdate && branchForm.contains(document.activeElement)) return;
     branchForm.elements.farmPrice.value = num(branchInfo.farmPrice) || '';
-    branchForm.elements.staff1.value = branchInfo.staff1 || '';
-    branchForm.elements.staff2.value = branchInfo.staff2 || '';
   }
 
   branchForm.addEventListener('submit', e => {
     e.preventDefault();
     if (!can('gm') || !online) return;
-    branchInfo = Object.assign({}, branchInfo, {
-      farmPrice: num(branchForm.elements.farmPrice.value),
-      staff1: branchForm.elements.staff1.value.trim(),
-      staff2: branchForm.elements.staff2.value.trim(),
-    });
+    branchInfo = Object.assign({}, branchInfo, { farmPrice: num(branchForm.elements.farmPrice.value) });
     saveBranchInfo().catch(syncError);
     render();
     toast('Branch saved');

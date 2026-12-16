@@ -342,13 +342,11 @@
           <legend>Branch page</legend>
           <p class="hint field-wide">The branch's two staff log in on their own page, each with their own password. They record crates taken
             from the farm, crates sold, selling prices, cracked eggs, money paid to the farm, money added and their expenses, and see
-            only the branch's numbers. Staff log in with just their password and see only their own name.
-            They set the branch name, cash at the start and selling price on their own Settings page. Only you set staff names and passwords.
+            only the branch's numbers. Staff log in with their name and their own password.
+            They set the branch name, cash at the start and selling price on their own Settings page. Only you set their passwords.
             You see everything read-only on Home. Keep recording crates given to the branch as crates sold in your daily records.</p>
           <p class="field-wide shop-link"><a id="branchLink" target="_blank" rel="noopener"></a></p>
           <div class="field-wide"><button type="button" class="btn" id="copyBranchLink">Share branch link</button></div>
-          <label class="field"><span>Staff 1 name</span><input type="text" name="staff1" placeholder="e.g. Kofi"></label>
-          <label class="field"><span>Staff 2 name</span><input type="text" name="staff2" placeholder="e.g. Ama"></label>
           <label class="field"><span>Price per crate the branch pays the farm</span><input type="number" name="farmPrice" min="0" step="any" inputmode="decimal"></label>
         </fieldset>
         <div class="form-actions"><button type="submit" class="btn primary">Save branch</button></div>
@@ -357,7 +355,7 @@
       <form id="branchPasswordForm" data-online>
         <fieldset>
           <legend>Staff passwords</legend>
-          <p class="hint field-wide">Give each person a different password: staff log in with the password alone. If they want a new one, they ask you.</p>
+          <p class="hint field-wide">Give each person a different password: the password decides whose login it is. If they want a new one, they ask you.</p>
           <label class="field"><span>Staff</span>
             <select name="staff">
               <option value="staff1" id="staff1Option">Staff 1</option>

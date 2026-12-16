@@ -1,7 +1,7 @@
 /* Branch page: the branch's own login, records and settings.
  *
- * The branch has two staff logins, each with its own password. Staff log in with just their password:
- * the app tries both logins and finds whose it is. Only the general manager sets the staff names and
+ * The branch has two staff logins, each with its own password. Staff log in with their name and their
+ * password: the app tries both logins to find whose password it is. Only the general manager sets the
  * passwords (main app, Settings → Branch); staff never see "Staff 1" or "Staff 2". The branch adds,
  * edits and deletes its own entries, sets its name, cash at the start and usual selling price, and
  * sees only its own numbers, never the farm's records. The general manager sees the same numbers, read-only, in the main app.
@@ -17,6 +17,8 @@
   const PW_SUFFIX = '#poultry';
   // Remembered on this phone so the login page can show the branch name before anyone logs in.
   const CACHE_KEY = 'poultry.branch.names';
+  // The name typed at login, remembered on this phone.
+  const USER_KEY = 'poultry.branch.user';
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -29,6 +31,7 @@
   let listeners = [];
   let syncState = 'connecting';
   let staffKey = null;
+  let userName = '';
 
   function loadJSON(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -72,9 +75,9 @@
     return info().name || loadJSON(CACHE_KEY, {}).branch || 'Branch';
   }
 
-  // The person's name as the general manager set it; never "Staff 1" or "Staff 2".
-  function staffName(key) {
-    return (key && farmInfo[key]) || 'Branch staff';
+  // The name the person typed when logging in; never "Staff 1" or "Staff 2".
+  function staffName() {
+    return userName || 'Branch staff';
   }
 
   // ---------- Navigation ----------
@@ -104,7 +107,7 @@
     $('#branchTitle').textContent = name;
     $('#loginTitle').textContent = name;
     document.title = name + ' · Poultry Tracker';
-    if (staffKey) $('#whoAmI').textContent = staffName(staffKey);
+    if (staffKey) $('#whoAmI').textContent = staffName();
   }
 
   function render() {
@@ -180,7 +183,7 @@
     B.NUMBER_FIELDS.forEach(k => { e[k] = num(form.elements[k].value); });
     e.expenseDesc = form.elements.expenseDesc.value.trim();
     e.note = form.elements.note.value.trim();
-    e.by = existing && existing.by ? existing.by : staffName(staffKey);
+    e.by = existing && existing.by ? existing.by : staffName();
     e.created = existing ? existing.created : Date.now();
     e.updated = Date.now();
     return e;
@@ -246,7 +249,7 @@
     };
     branchSettings = next;
     rememberNames();
-    online.db.collection('branchInfo').doc('settings').set(next).catch(err => toast('Could not save: ' + err.message));
+    online.db.collection('branchInfo').doc('settings').set(next, { merge: true }).catch(err => toast('Could not save: ' + err.message));
     render();
     toast('Settings saved');
   });
@@ -267,10 +270,14 @@
     $('#loginError').textContent = message || '';
     const f = $('#loginForm');
     f.elements.password.value = '';
+    f.elements.name.value = loadJSON(USER_KEY, {}).name || '';
   }
 
-  function startSession(key) {
+  function startSession(key, name) {
     staffKey = key;
+    const remembered = loadJSON(USER_KEY, {});
+    userName = name || (remembered.key === key && remembered.name) || '';
+    save(USER_KEY, { key, name: userName });
     document.body.className = '';
     startListeners();
     resetForm();
@@ -281,6 +288,7 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
+    const name = f.elements.name.value.trim();
     const password = f.elements.password.value.trim();
     const button = f.querySelector('button[type=submit]');
     if (!online) {
@@ -294,7 +302,9 @@
       for (const key of Object.keys(STAFF)) {
         try {
           await online.auth.signInWithEmailAndPassword(STAFF[key].email, password + PW_SUFFIX);
-          startSession(key);
+          startSession(key, name);
+          // So the general manager sees whose login is whose when setting passwords.
+          online.db.collection('branchInfo').doc('settings').set({ [key + 'Name']: name }, { merge: true }).catch(() => {});
           return;
         } catch (err) {
           lastErr = err;
@@ -315,6 +325,7 @@
     stopListeners();
     entries = [];
     staffKey = null;
+    userName = '';
     online.auth.signOut().catch(() => {});
     showLogin();
   });
