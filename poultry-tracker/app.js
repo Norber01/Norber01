@@ -1004,8 +1004,9 @@
     const info = branchView();
     const rows = B.compute(branchEntries, info);
     const name = info.name || 'Branch';
-    $('#staff1Option').textContent = 'Staff 1' + (branchSettings.staff1 ? ' (' + branchSettings.staff1 + ')' : '');
-    $('#staff2Option').textContent = 'Staff 2' + (branchSettings.staff2 ? ' (' + branchSettings.staff2 + ')' : '');
+    // Names come from the last person who logged in with each password.
+    $('#staff1Option').textContent = 'Staff 1' + (branchSettings.staff1Name ? ' (last used by ' + branchSettings.staff1Name + ')' : '');
+    $('#staff2Option').textContent = 'Staff 2' + (branchSettings.staff2Name ? ' (last used by ' + branchSettings.staff2Name + ')' : '');
     const last = rows[rows.length - 1];
     const t = B.totals(rows);
     $('#branchHomeTitle').textContent = '🏪 ' + name;

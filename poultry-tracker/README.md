@@ -71,19 +71,19 @@ A branch that sells your eggs gets its own page and sign-in, separate from the f
 
 `https://norber01.github.io/Norber01/poultry-tracker/branch.html`
 
-- **Two staff logins.** The branch's staff pick **Staff 1** or **Staff 2** (shown with their names once set) and type
-  their own password. Each entry shows who added it. Each person can change their own password on the branch's
-  **Settings** page.
+- **Two staff logins.** Each member of staff logs in with their name and their own password; the password decides
+  whose login it is, and they see only their name (never "Staff 1" or "Staff 2"). Each entry shows who added it.
+  Only the general manager sets passwords; to change a password, staff contact the general manager.
 - **What they record**, per day: crates taken from the farm and the farm price per crate, crates sold and their
   selling price, cracked eggs, money paid to the farm, money added to the branch's cash, and their own expenses.
   They can edit or delete their entries.
 - **What they see:** crates in stock, what they owe the farm, cash in hand, profit, this month's totals, all entries
   and a monthly summary. They never see the farm's records, partners or settings.
-- **Their Settings page:** branch name, Staff 1 and Staff 2 names, cash at hand before the first entry, usual selling
-  price, and "Change my password".
+- **Their Settings page:** branch name, cash at hand before the first entry and usual selling price.
 - **The general manager** sees the branch's numbers read-only on **Home → 🏪 branch name**, and in
-  **Settings → Branch** sets the price per crate the branch pays the farm and creates each staff member's first
-  password (or changes it with their current password). The sales manager and guests can't see the branch.
+  **Settings → Branch** sets the price per crate the branch pays the farm and each staff member's password
+  (the picker shows who last used each one) (the first time with "current password" empty; after that, by typing their current one).
+  Give each person a different password. The sales manager and guests can't see the branch.
 - The branch's entries don't change the farm's numbers. Keep recording crates given to the branch as crates sold
   in the daily records.
 - It needs Firebase. Changes to [firestore.rules](firestore.rules) are published automatically when merged
