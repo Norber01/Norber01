@@ -1855,7 +1855,11 @@
           syncState = snap.metadata.hasPendingWrites ? 'saving' : snap.metadata.fromCache ? 'offline' : 'live';
         }
         queueRender();
-      }, syncError));
+      }, err => {
+        // The records could not be loaded (not just no internet): say so instead of showing "Offline".
+        if (name === 'records') { syncState = 'error'; queueRender(); }
+        syncError(err);
+      }));
     };
     watch('records', list => { records = list; });
     watch('contributions', list => { partnerData.rows = list; });
@@ -1927,7 +1931,7 @@
       el.className = 'sync local';
       return;
     }
-    const text = { connecting: 'Connecting…', saving: 'Saving…', offline: 'Offline – changes will send when back online', live: 'Live' };
+    const text = { connecting: 'Connecting…', saving: 'Saving…', offline: 'Offline – changes will send when back online', live: 'Live', error: 'Not connected – log out and log in again' };
     el.textContent = text[syncState];
     el.className = 'sync ' + syncState;
   }
@@ -2073,6 +2077,9 @@
         startSession();
       } else {
         saveSession(null);
+        // A login that is not one of the farm's (e.g. a branch login from before the branch page
+        // had its own): sign it out so it can't get in the way of the farm login.
+        if (user && !Object.values(ROLE_EMAILS).includes(user.email)) online.auth.signOut().catch(() => {});
       }
     }).catch(err => {
       console.error(err);

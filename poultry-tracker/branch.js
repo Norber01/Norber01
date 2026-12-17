@@ -420,7 +420,9 @@
       loadScript('vendor/firebase-auth-compat.js?v=10.12.2'),
       loadScript('vendor/firebase-firestore-compat.js?v=10.12.2'),
     ]);
-    const app = firebase.initializeApp(CONFIG);
+    // Its own app name, so the branch login and saved data on this phone are kept apart from the
+    // farm app's (both pages are on the same website and would otherwise share one login).
+    const app = firebase.initializeApp(CONFIG, 'branch');
     const auth = app.auth();
     const db = app.firestore();
     const emu = window.FIREBASE_EMULATOR;
