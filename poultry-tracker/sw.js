@@ -1,7 +1,7 @@
 // Caches the app so it keeps working without internet.
-const CACHE = 'poultry-tracker-v25';
+const CACHE = 'poultry-tracker-v26';
 const FILES = [
-  './', 'index.html', 'style.css?v=25', 'app.js?v=25', 'install.js?v=25', 'privacy.html', 'xlsx.js?v=25', 'firebase-config.js?v=25', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'shop.html', 'shop.js?v=25', 'branch.html', 'branch.js?v=25', 'branch-core.js?v=25', 'branch-manifest.json',
+  './', 'index.html', 'style.css?v=26', 'app.js?v=26', 'install.js?v=26', 'privacy.html', 'xlsx.js?v=26', 'firebase-config.js?v=26', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'shop.html', 'shop.js?v=26', 'branch.html', 'branch.js?v=26', 'branch-core.js?v=26', 'branch-manifest.json',
   'vendor/firebase-app-compat.js?v=10.12.2', 'vendor/firebase-auth-compat.js?v=10.12.2', 'vendor/firebase-firestore-compat.js?v=10.12.2',
 ];
 

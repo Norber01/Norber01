@@ -433,7 +433,7 @@
     // The branch phone stays logged in until someone taps Log out.
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     try {
-      await db.enablePersistence({ synchronizeTabs: true });
+      await db.enablePersistence();
     } catch (e) { /* not supported in this browser: works while online only */ }
     await new Promise(resolve => { const off = auth.onAuthStateChanged(() => { off(); resolve(); }); });
     online = { app, auth, db };
