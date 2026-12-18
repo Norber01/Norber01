@@ -1700,7 +1700,9 @@
       loadScript('vendor/firebase-auth-compat.js?v=10.12.2'),
       loadScript('vendor/firebase-firestore-compat.js?v=10.12.2'),
     ]);
-    const app = firebase.initializeApp(FIREBASE_CONFIG);
+    // Its own app name, so nothing else on the same website (such as an old branch page left open)
+    // can share or take over the farm app's login and connection.
+    const app = firebase.initializeApp(FIREBASE_CONFIG, 'farm');
     const auth = app.auth();
     const db = app.firestore();
     useEmulators(auth, db);
@@ -1708,7 +1710,9 @@
     await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
     try {
       // Keeps working without internet and sends the changes when the phone is back online.
-      await db.enablePersistence({ synchronizeTabs: true });
+      // One tab keeps the saved copy; another tab open at the same time just works online,
+      // with its own connection (tabs sharing one connection broke when they had different logins).
+      await db.enablePersistence();
     } catch (e) { /* not supported in this browser: works while online only */ }
     await new Promise(resolve => { const off = auth.onAuthStateChanged(() => { off(); resolve(); }); });
 
